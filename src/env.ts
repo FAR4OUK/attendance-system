@@ -4,3 +4,5 @@ export interface Env {
   SECRET: string;
   SETUP_TOKEN: string;
 }
+
+export type App = { Bindings: Env };
