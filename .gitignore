@@ -1,0 +1,18 @@
+# Student data never goes into git: class lists, exports, uploads
+data/
+*.pdf
+*.xlsx
+*.xls
+*.csv
+*roster*
+*students*
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+node_modules/
+dist/
+.next/
+*.log
