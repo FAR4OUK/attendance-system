@@ -2,10 +2,11 @@ import { Hono } from 'hono';
 import { fail, requireAccount, type Ctx } from '../auth';
 import { listedStudent } from '../db/auth';
 import { logChange } from '../db/log';
-import { allSubjects, linkStudent, subjectTable, subjectTables } from '../db/table';
+import { allSubjects, linkStudent, subjectTables, tableData } from '../db/table';
 import type { App } from '../env';
 import { toCsv } from '../shared/csv';
 import { normaliseId } from '../shared/ids';
+import { buildTable } from '../shared/table';
 import { requireTeacherOf } from './sessions';
 
 export const table = new Hono<App>();
@@ -18,8 +19,8 @@ const id = (value: unknown) => {
   return found;
 };
 
-async function load(c: Ctx) {
-  const data = await subjectTable(c.env.DB, subjectId(c));
+async function records(c: Ctx) {
+  const data = (await tableData(c.env.DB, subjectId(c)))[0];
   if (!data) throw fail(404, 'No such subject');
   return data;
 }
@@ -33,12 +34,13 @@ table.get('/', async (c) => {
 table.get('/:subjectId', async (c) => {
   const me = await requireAccount(c, 'staff');
   const canEdit = !!(await c.env.DB.prepare('SELECT 1 FROM subject_teachers WHERE subject_id = ? AND account_id = ?').bind(subjectId(c), me.id).first());
-  return c.json({ ...(await load(c)), canEdit, isAdmin: me.isAdmin });
+  // The browser works out the table from these records: see shared/table.ts.
+  return c.json({ ...(await records(c)), canEdit, isAdmin: me.isAdmin });
 });
 
 table.get('/:subjectId/export', async (c) => {
   await requireAccount(c, 'staff');
-  const data = await load(c);
+  const data = buildTable(await records(c));
   const header = ['ID', 'Name', 'Section', ...data.weeks.map((w) => `Week of ${w.key}`), 'Absences', 'Notice'];
   const rows = [...data.students, ...data.others].map((s) => [
     s.collegeId, s.name, String(s.section ?? ''), ...s.cells.map((cell) => (cell.value === 'blank' ? '' : cell.value)), String(s.absences), s.notice === 'none' ? '' : s.notice,

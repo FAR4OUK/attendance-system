@@ -54,7 +54,10 @@ export function parseClassList(text: string): { students: ListedStudent[]; probl
   const seen = new Set<string>();
   let columns: Columns | null = null;
 
-  text.split(/\r?\n/).forEach((raw, index) => {
+  // PDF converters leave invisible direction marks in Arabic text.
+  const visible = text.replace(/[\u200B\u200E\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, '');
+
+  visible.split(/\r?\n/).forEach((raw, index) => {
     const line = raw.trim();
     if (!line || line.startsWith('#') || /^[|\s:-]+$/.test(line)) return;
     const cells = splitCells(line);

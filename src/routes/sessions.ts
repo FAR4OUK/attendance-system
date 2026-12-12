@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { fail, requireAccount, type Ctx } from '../auth';
 import { logChange } from '../db/log';
-import { deleteSession, findSession, isOpen, presentIn, removeAttendance, teachesSubject, type Session } from '../db/sessions';
+import { deleteSession, findSession, isOpen, OPEN_FOR_MS, presentIn, removeAttendance, teachesSubject, type Session } from '../db/sessions';
 import { getSettings } from '../db/settings';
 import { peekToken, putToken, takeToken } from '../db/tokens';
 import type { App } from '../env';
@@ -15,6 +15,8 @@ export const screens = new Hono<App>();
 
 const CODE_MS = 10 * 60 * 1000;
 const DISPLAY_MS = 2 * 60 * 60 * 1000;
+// How long a lab screen still shows a session after it closes.
+const CLOSED_SHOWN_MS = 60 * 1000;
 
 export async function requireTeacherOf(c: Ctx, subjectId: number) {
   const me = await requireAccount(c, 'teacher');
@@ -92,10 +94,11 @@ export async function isThisWeek(c: Ctx, ms: number): Promise<boolean> {
 }
 
 sessions.delete('/:id', async (c) => {
+  // Any week: a mistaken session is often noticed only once its absences appear.
   const { session, meId } = await ownSession(c);
-  if (!(await isThisWeek(c, session.started_at))) throw fail(409, 'Only a session from this week can be deleted');
+  const attended = (await presentIn(c.env.DB, session.id)).length;
   await deleteSession(c.env.DB, session.id);
-  await logChange(c.env.DB, meId, 'delete session', `${session.subject}, section ${session.section}, ${new Date(session.started_at).toISOString()}`);
+  await logChange(c.env.DB, meId, 'delete session', `${session.subject}, section ${session.section}, ${new Date(session.started_at).toISOString()}, ${attended} attendance removed`);
   return c.json({ ok: true });
 });
 
@@ -126,7 +129,6 @@ sessions.post('/:id/screens', async (c) => {
   const row = code ? await takeToken(c.env.DB, 'screen', code.trim()) : null;
   if (!row?.data) throw fail(404, 'That code is not on any screen. Check it and try again.');
   const { display } = JSON.parse(row.data) as { display: string };
-  await c.env.DB.prepare("DELETE FROM auth_tokens WHERE kind = 'display' AND data = ?").bind(JSON.stringify({ sessionId: session.id, display })).run();
   await putToken(c.env.DB, 'display', DISPLAY_MS, { token: display, data: { sessionId: session.id } });
   return c.json({ ok: true });
 });
@@ -150,7 +152,9 @@ screens.get('/state', async (c) => {
   const row = await peekToken(c.env.DB, 'display', c.req.header('x-display') ?? '');
   if (!row?.data) return c.json({ waiting: true });
   const session = await findSession(c.env.DB, (JSON.parse(row.data) as { sessionId: number }).sessionId);
-  return c.json(session ? await live(c, session) : { waiting: true });
+  const closedAt = session && (session.ended_at ?? session.started_at + OPEN_FOR_MS);
+  if (!session || Date.now() - closedAt! > CLOSED_SHOWN_MS) return c.json({ waiting: true });
+  return c.json(await live(c, session));
 });
 
 sessions.get('/:id/missing', async (c) => {

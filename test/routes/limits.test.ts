@@ -1,4 +1,5 @@
-import { beforeAll, expect, it } from 'vitest';
+import { beforeAll, expect, it, vi } from 'vitest';
+import { saveStudents } from '../../src/db/admin';
 import app from '../../src/index';
 import { testEnv } from '../helpers/client';
 import { student } from '../helpers/people';
@@ -35,4 +36,23 @@ it('keeps the student page within the limit however many subjects there are', as
 
 it('keeps a student history within the limit', async () => {
   expect(await queriesFor('/api/students/1/history', s.teacher.client.cookies)).toBeLessThan(30);
+});
+
+// The free plan also allows only 10 ms of processing per request.
+it('works out each session\'s week once, not once for every student', async () => {
+  await saveStudents(testEnv.DB, Array.from({ length: 60 }, (_, i) => ({ collegeId: String(5000 + i), name: `S${i}`, section: 1 })));
+  const session = await s.open(1);
+  for (let i = 0; i < 60; i++) await present(session, String(5000 + i));
+  const formatters = vi.spyOn(Intl, 'DateTimeFormat');
+  const conversions = vi.spyOn(Date.prototype, 'toISOString');
+  await queriesFor(`/api/table/${s.subjectId}/export`, s.teacher.client.cookies);
+  expect(formatters.mock.calls.length).toBeLessThanOrEqual(1);
+  expect(conversions.mock.calls.length).toBeLessThan(30);
+  vi.restoreAllMocks();
+});
+
+it('leaves the table arithmetic to the browser', async () => {
+  const data = (await s.teacher.client.get(`/api/table/${s.subjectId}`)).data;
+  expect(data.attendance.length).toBeGreaterThan(0);
+  expect(JSON.stringify(data)).not.toContain('"cells"');
 });

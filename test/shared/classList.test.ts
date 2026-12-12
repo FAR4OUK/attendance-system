@@ -25,3 +25,9 @@ describe('parseClassList', () => {
     expect(r.problems.map((p) => p.line)).toEqual([5]);
   });
 });
+
+it('ignores the invisible direction marks that Arabic PDF text carries', () => {
+  const { students, problems } = parseClassList('| ID | Name |\n|--|--|\n| ‏900001‎ | ‫منى علي‬ |\n‏900002 سارة‏');
+  expect(problems).toEqual([]);
+  expect(students.map((s) => [s.collegeId, s.name])).toEqual([['900001', 'منى علي'], ['900002', 'سارة']]);
+});

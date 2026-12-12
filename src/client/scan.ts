@@ -1,5 +1,6 @@
 import { startAuthentication } from '@simplewebauthn/browser';
 import jsQR from 'jsqr';
+import { oneAtATime, unlockThenLocate } from './lib/flow';
 import { passwordKey, signInWithPasskey } from './lib/identity';
 import { $, api, el, guard, onSubmit, value, warnInAppBrowser } from './lib/ui';
 
@@ -49,21 +50,22 @@ async function ready() {
 
 async function record() {
   if (!presence) return;
-  const coords = (await (position ?? locate())).coords;
-  let proof: Record<string, unknown>;
-  if (presence.password) {
+  const { password, options, challengeToken } = presence;
+  const prove = async (): Promise<Record<string, unknown>> => {
+    if (!password) return { assertion: await startAuthentication({ optionsJSON: options }), challengeToken };
     const { salt } = await api('POST', '/api/auth/password/salt', { collegeId });
-    proof = { passwordKey: await passwordKey(value('password'), salt) };
-  } else {
-    proof = { assertion: await startAuthentication({ optionsJSON: presence.options }), challengeToken: presence.challengeToken };
-  }
+    return { passwordKey: await passwordKey(value('password'), salt) };
+  };
+  const [proof, { coords }] = await unlockThenLocate(prove, position ?? locate());
   const result = await api('POST', '/api/scan/finish', { pass, lat: coords.latitude, lon: coords.longitude, accuracy: coords.accuracy, proof });
   $('result-text').textContent = result.message + (result.guest ? ' (as a guest)' : '');
   show('result');
 }
 
-$('record').onclick = () =>
+const tap = oneAtATime(() =>
   guard(async () => {
+    const button = $<HTMLButtonElement>('record');
+    button.disabled = true;
     try {
       await record();
     } catch (error) {
@@ -71,8 +73,12 @@ $('record').onclick = () =>
       presence = await api<Start>('POST', '/api/auth/presence/options', {});
       freshPosition();
       throw error;
+    } finally {
+      button.disabled = false;
     }
-  });
+  }),
+);
+$('record').onclick = () => void tap();
 
 $('passkey').onclick = () => guard(async () => { await signInWithPasskey(); await ready(); });
 onSubmit('password-form', async () => {

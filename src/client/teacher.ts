@@ -49,6 +49,8 @@ async function refresh() {
   $('count').textContent = `${s.count} present`;
   $('end').hidden = !s.open;
   $('pairing').hidden = !s.open;
+  // A closed session does not change by itself, so stop asking.
+  if (!s.open) stop();
   drawQr($('qr'), showHere ? s.qr : null);
   $('people').replaceChildren(
     ...(s.people as Person[]).map((p) =>

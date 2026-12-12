@@ -7,9 +7,13 @@ export const WEEKS_PER_TERM = 12;
 
 /** One column for each week of the term in which the subject had a session. */
 export function weekColumns(sessionStarts: number[], termStart: string, timezone: string, weekStart: number): string[] {
+  return termWeeks(sessionStarts.map((ms) => weekKey(ms, timezone, weekStart)), termStart, timezone, weekStart);
+}
+
+/** The same, for session weeks that have already been worked out. */
+export function termWeeks(sessionWeeks: string[], termStart: string, timezone: string, weekStart: number): string[] {
   const first = weekKey(Date.parse(`${termStart}T12:00:00Z`), timezone, weekStart);
-  const weeks = new Set(sessionStarts.map((ms) => weekKey(ms, timezone, weekStart)).filter((w) => w >= first));
-  return [...weeks].sort().slice(0, WEEKS_PER_TERM);
+  return [...new Set(sessionWeeks.filter((w) => w >= first))].sort().slice(0, WEEKS_PER_TERM);
 }
 
 export function cellFor(x: {

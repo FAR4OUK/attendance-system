@@ -1,4 +1,4 @@
-const OPEN_FOR_MS = 30 * 60 * 1000;
+export const OPEN_FOR_MS = 30 * 60 * 1000;
 
 export type Session = {
   id: number;

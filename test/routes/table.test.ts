@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import { buildTable } from '../../src/shared/table';
 import { Client, testEnv } from '../helpers/client';
 import { register, student } from '../helpers/people';
 import { present, school, teacherFor } from '../helpers/school';
@@ -15,8 +16,9 @@ async function past(weeksAgo: number, section: number) {
   return id;
 }
 
-const table = async () => (await s.teacher.client.get(`/api/table/${s.subjectId}`)).data;
-const row = async (collegeId: string) => (await table()).students.find((x: any) => x.collegeId === collegeId);
+// Built from the records exactly as the table page builds it.
+const table = async () => buildTable((await s.teacher.client.get(`/api/table/${s.subjectId}`)).data);
+const row = async (collegeId: string) => (await table()).students.find((x) => x.collegeId === collegeId)!;
 
 beforeAll(async () => {
   s = await school([

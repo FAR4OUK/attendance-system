@@ -40,14 +40,16 @@ describe('sessions', () => {
     expect((await s.admin.client.post('/api/sessions', { subjectId: s.subjectId, section: 1 })).status).toBe(403);
   });
 
-  it('can delete a mistaken session this week, but not an older one', async () => {
+  it('can delete a mistaken session, even one found after its week', async () => {
     const mistake = await s.open(3);
     await present(mistake, '101');
     expect((await s.teacher.client.del(`/api/sessions/${mistake}`)).status).toBe(200);
     expect(await testEnv.DB.prepare('SELECT COUNT(*) AS n FROM attendance WHERE session_id = ?').bind(mistake).first('n')).toBe(0);
     const old = await s.open(3);
     await testEnv.DB.prepare('UPDATE sessions SET started_at = ? WHERE id = ?').bind(Date.now() - 8 * 86_400_000, old).run();
-    expect((await s.teacher.client.del(`/api/sessions/${old}`)).status).toBe(409);
+    expect((await s.teacher.client.del(`/api/sessions/${old}`)).status).toBe(200);
+    const log = (await s.teacher.client.get('/api/changes')).text;
+    expect(log).toContain('delete session');
   });
 
   it('picks at most three different present students for the name check', async () => {
@@ -71,5 +73,17 @@ describe('sessions', () => {
     expect(state).toMatchObject({ open: true, subject: 'Math', section: 2, count: 1 });
     expect(await readQrToken(state.qr, Date.now(), testEnv.SECRET)).toBe(id);
     expect((await s.teacher.client.post(`/api/sessions/${id}/screens`, { code })).status).toBe(404);
+  });
+
+  it('frees the lab screen for the next teacher soon after a session closes', async () => {
+    const id = await s.open(2);
+    const screen = new Client();
+    const { code, display } = (await screen.post('/api/screens')).data;
+    await s.teacher.client.post(`/api/sessions/${id}/screens`, { code });
+    const lab = new Client({ 'x-display': display });
+    await s.teacher.client.post(`/api/sessions/${id}/end`);
+    expect((await lab.get('/api/screens/state')).data).toMatchObject({ open: false });
+    await testEnv.DB.prepare('UPDATE sessions SET ended_at = ? WHERE id = ?').bind(Date.now() - 2 * 60_000, id).run();
+    expect((await lab.get('/api/screens/state')).data).toEqual({ waiting: true });
   });
 });

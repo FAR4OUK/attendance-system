@@ -1,3 +1,5 @@
+import { buildTable } from '../shared/table';
+import { matches } from './lib/flow';
 import { notes } from './lib/live';
 import { NOTICE, SYMBOL, when } from './lib/tables';
 import { $, api, el, guard } from './lib/ui';
@@ -16,7 +18,8 @@ async function subjects() {
 
 async function open(id: number) {
   subjectId = id;
-  data = await api('GET', `/api/table/${id}`);
+  const records = await api('GET', `/api/table/${id}`);
+  data = { ...buildTable(records), canEdit: records.canEdit };
   for (const tab of $('tabs').children) tab.classList.toggle('primary', (tab as HTMLElement).dataset.id === String(id));
   $('export').setAttribute('href', `/api/table/${id}/export`);
   $('tools').hidden = false;
@@ -28,14 +31,13 @@ async function open(id: number) {
 const reload = () => open(subjectId);
 
 function draw() {
-  const filter = $<HTMLInputElement>('search').value.trim().toLowerCase();
+  const filter = $<HTMLInputElement>('search').value;
   const onlyNotices = $<HTMLInputElement>('only-notices').checked;
-  const match = (r: any) =>
-    (!filter || r.name.toLowerCase().includes(filter) || r.collegeId.includes(filter)) && (!onlyNotices || r.notice !== 'none');
+  const match = (r: any) => matches(r, filter) && (!onlyNotices || r.notice !== 'none');
 
   const head = () => el('tr', {},
     el('th', { class: 'name' }, 'Name'), el('th', {}, 'ID'),
-    ...data.weeks.map((w: any, i: number) => el('th', { title: `Week of ${w.key}` }, String(i + 1))),
+    ...data.weeks.map((w: any, i: number) => el('th', { title: `Week of ${w.key}` }, el('button', { click: () => sessionsOf(i) }, String(i + 1)))),
     el('th', {}, 'Absences'), el('th', {}, 'Notice'),
   );
   const row = (r: any) => el('tr', { class: r.notice === 'none' || r.notice === 'exempt' ? '' : 'suspended' },
@@ -84,6 +86,25 @@ function cell(r: any, i: number) {
           c.mark ? action('Clear the mark', () => api('DELETE', url, target)) : null,
         ]
       : []),
+  );
+}
+
+function sessionsOf(i: number) {
+  const week = data.weeks[i];
+  const attended = (id: number) =>
+    [...data.students, ...data.others].filter((r: any) => r.cells[i].entries.some((e: any) => e.sessionId === id)).length;
+  panel(
+    `Sessions in week ${i + 1} (from ${week.key})`,
+    ...week.sessions.map((s: any) =>
+      el('p', {},
+        `${when(s.at)} · section ${s.section} · ${s.teacher} · ${attended(s.id)} present `,
+        data.canEdit ? el('button', { class: 'small', click: () => guard(async () => {
+          if (!confirm(`Delete this session and its ${attended(s.id)} attendance? Use this only if it was started by mistake.`)) return;
+          await api('DELETE', `/api/sessions/${s.id}`);
+          await reload();
+        }) }, 'Delete') : null,
+      ),
+    ),
   );
 }
 

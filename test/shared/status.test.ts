@@ -30,3 +30,7 @@ it('writes a spreadsheet file that cannot run formulas', () => {
   expect(toCsv([['=1+1', 'a,b']])).toBe('﻿\'=1+1,"a,b"\r\n');
   expect(toCsv([['+2', '-3', '@x', 'say "hi"']])).toBe('﻿\'+2,\'-3,\'@x,"say ""hi"""\r\n');
 });
+
+it('keeps a typed name in one cell where the list separator is a semicolon', () => {
+  expect(toCsv([['x;=1+1']])).toBe('﻿"x;=1+1"\r\n');
+});
