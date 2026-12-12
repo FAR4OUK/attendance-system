@@ -1,0 +1,23 @@
+:root { font-family: system-ui, sans-serif; color-scheme: light dark; }
+body { margin: 0 auto; padding: 16px; max-width: 640px; line-height: 1.5; }
+body.wide { max-width: 1200px; }
+h1 { font-size: 1.4rem; } h2 { font-size: 1.1rem; margin-top: 1.6rem; }
+input, select, button, textarea { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid #8888; background: transparent; color: inherit; }
+select option { color: #000; background: #fff; }
+input, select, textarea { width: 100%; box-sizing: border-box; margin: 4px 0 10px; }
+input[type=checkbox] { width: auto; }
+button { cursor: pointer; margin: 4px 4px 4px 0; }
+button.primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+button.small { padding: 2px 8px; font-size: .85rem; }
+.error { color: #dc2626; } .ok { color: #16a34a; } .muted { opacity: .7; } .warn { color: #d97706; }
+.big { font-size: 1.4rem; } .code { font-size: 4rem; letter-spacing: .5rem; font-weight: 700; }
+.card { border: 1px solid #8886; border-radius: 12px; padding: 12px; margin: 12px 0; }
+[hidden] { display: none !important; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; }
+th, td { border: 1px solid #8886; padding: 4px 8px; text-align: center; white-space: nowrap; }
+td.name, th.name { text-align: start; }
+tr.suspended td { background: #dc262633; }
+td button { border: 0; background: none; margin: 0; padding: 0 4px; }
+#qr svg { width: min(70vmin, 100%); height: auto; background: #fff; }
+pre { white-space: pre-wrap; }

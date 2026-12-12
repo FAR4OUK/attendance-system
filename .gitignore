@@ -16,3 +16,8 @@ node_modules/
 dist/
 .next/
 *.log
+
+.superpowers/
+.wrangler/
+.dev.vars
+public/js/
