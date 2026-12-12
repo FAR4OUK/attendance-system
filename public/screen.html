@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Lab screen</title><link rel="stylesheet" href="/style.css"></head>
+<body class="wide">
+<div id="waiting">
+  <h1>Lab screen</h1>
+  <p>On your phone, start a session and type this code:</p>
+  <p id="code" class="code"></p>
+</div>
+<div id="live" hidden>
+  <h1 id="title"></h1>
+  <p id="count" class="big"></p>
+  <p id="closed" class="warn big" hidden>This session is closed.</p>
+  <div id="qr"></div>
+  <div id="name-check" class="card" hidden><h2>Please answer</h2><div id="picked"></div></div>
+  <div id="names"></div>
+</div>
+<script type="module" src="/js/screen.js"></script>
+</body>
+</html>
