@@ -26,10 +26,10 @@ Accounts need **no teacher confirmation**, because demonstrators are unlikely to
 ## Roles
 - **Student:** signs up, scans, sees their own attendance.
 - **Teacher:** runs sessions for their subjects, can view any student's history.
-- **Admin:** sets up once: class list, subjects, teachers, term start, building location and radius.
+- **Admin:** sets up once: class list, subjects, teachers, term start, building location and radius. Also resets accounts.
 
 ## Setup and accounts
-- **Class list:** the admin uploads it as Markdown or CSV (converted from the PDF) with ID, name and home section. A preview shows problems (duplicate IDs, missing fields) before saving. It is never committed to git.
+- **Class list:** the admin uploads it as Markdown or CSV (converted from the PDF) with ID and name. A section column is optional. A preview shows problems (duplicate IDs, missing fields) before saving. It is never committed to git.
 - **Teachers:** the admin sends each one an invite link.
 - **Sign in:** passkeys, unlocked by the phone's own fingerprint, face or screen PIN. The site cannot force which one. A phone that cannot make a passkey gets a password instead, and that account's scans carry a warning.
 - **Student sign-up:** enter the ID, see the matching name, confirm, set up fingerprint or face. One account per ID.
@@ -56,7 +56,7 @@ Guests are tagged automatically when their home section differs from the session
 ## The subject table
 - One tab per subject. Rows are students, columns are 12 weeks.
 - A column is a week in which at least one session of that subject ran, so holidays use no column.
-- ✅ attended any session of the subject that week. ❌ absent: the week is over and the student's home section had a session. 🟡 excused. Blank: not yet decided, or no session for that section.
+- ✅ attended any session of the subject that week. ❌ absent: the week is over and the student's home section had a session. A student whose section is not known yet, for example one who never signed up, is absent if any session of the subject ran that week. 🟡 excused. Blank: not yet decided, or no session for that section.
 - Clicking a ✅ shows time, section, teacher, guest, added by teacher and any warnings.
 - Notices by absences: 0-2 none, 3 first notice, 4 second notice, 5 or more suspended. Suspended students can still scan. A filter shows only students with notices.
 - A teacher of the subject can change a cell to present or excused, remove an entry, or mark a student exempt from suspension for that subject. The system records who and when. No reason is asked.
@@ -79,12 +79,15 @@ The optional name check catches some of these.
 ## Success
 A demonstrator runs a session with no help, a student at home is rejected, and one subject's pilot matches a paper headcount for a few weeks before the rest join.
 
-## Still needed from the owner
-1. Is there mobile signal in the labs, and do students have mobile data? There is no Wi-Fi, and both the teacher's screen and the phones need internet.
-2. Does the class list PDF include each student's section?
-3. Who is the admin? A demonstrator is best, since a student admin could change attendance.
+## Confirmed by the owner
+- There is no Wi-Fi in the labs, but there is mobile signal and students have data.
+- The labs have a projector or screen connected to a computer. The QR code is shown there.
+- The class list has name and ID only, no sections.
+- The admin is the owner (a student) or a demonstrator.
 
 ## Choices made for you (correct any)
+- Students pick their section at sign-up. A teacher or the admin can correct it.
+- The admin role can be given to more than one person. It covers setup and account resets, not editing attendance. Every reset and setup change is logged where teachers can see it, because the admin may be a student. Whoever maintains the site can still reach the database directly.
 - Weeks start on Saturday. This is a setting.
 - The ticking of names replaces the Excel upload.
 - Sessions close by themselves after 30 minutes.
