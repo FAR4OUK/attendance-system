@@ -31,21 +31,21 @@ Accounts need **no teacher confirmation**, because demonstrators are unlikely to
 ## Setup and accounts
 - **Class list:** the admin uploads it as Markdown or CSV (converted from the PDF) with ID, name and home section. A preview shows problems (duplicate IDs, missing fields) before saving. It is never committed to git.
 - **Teachers:** the admin sends each one an invite link.
-- **Sign in:** fingerprint or face sign-in (passkeys). No passwords.
+- **Sign in:** passkeys, unlocked by the phone's own fingerprint, face or screen PIN. The site cannot force which one. A phone that cannot make a passkey gets a password instead, and that account's scans carry a warning.
 - **Student sign-up:** enter the ID, see the matching name, confirm, set up fingerprint or face. One account per ID.
 - **ID not on the list:** the student types a name and the account is marked "Other". Their scans appear in an "Other students" tab, visible to all teachers of the subject, who may link them to the right student. Unlinked scans count for nobody.
-- **ID already taken, or new phone:** a teacher or the admin resets the account. Attendance records belong to the ID and are kept.
+- **ID already taken, or a lost passkey:** a teacher or the admin checks the student's college card and resets the account, and the student signs up again. A new phone on the same Apple or Google account usually keeps the passkey. Attendance records belong to the ID and are kept.
 
 ## A session
 1. The teacher picks subject and section and starts. The screen shows a QR code that changes every 10 seconds, plus a live count and list.
-2. The student scans with the phone camera. The server accepts a code up to 20 seconds old, then gives the student 2 minutes to finish.
+2. The student scans with the phone camera, or with a scan button inside the site. If the link opens in an app's built-in browser, the page asks the student to open it in Safari or Chrome. The server accepts a code up to 20 seconds old, then gives the student 2 minutes to finish.
 3. The student allows location and confirms with fingerprint or face, on every scan.
-4. The server checks that the session is open, the phone is inside the radius, this phone has not already been used in this session and this student is not already recorded.
+4. The server checks that the session is open, the phone is inside the radius, this browser has not already been used in this session (a soft block: a private tab gets around it) and this student is not already recorded.
 5. The session closes when the teacher ends it, or by itself after 30 minutes.
 
 Guests are tagged automatically when their home section differs from the session's.
 
-**Location.** The point is set once by the admin at the lab building, with a 250 m radius to start, to be tested in the real labs. A reported point inside the radius is accepted, and flagged if the phone says it is inaccurate by more than 200 m. A point outside, or no location, is rejected with a message to retry. Only the distance and accuracy are stored, not the coordinates.
+**Location.** The point is set once by the admin at the lab building, with a 250 m radius to start, to be tested in the real labs. A reported point inside the radius is accepted, and flagged if the phone says it is inaccurate by more than 200 m. A point outside is still accepted, with a flag, if its error range reaches the radius and the error is 500 m or less. Anything else, or no location, is rejected with a message to turn on precise location and retry. **Phone location indoors without Wi-Fi may be poor, so the first build step is a test page tried in the real labs.** These numbers follow from that test. Only the distance and accuracy are stored, not the coordinates.
 
 **Warnings.** Two accounts scanning from the same network address and same kind of browser within a minute are marked "may be one phone". It is a hint only, since mobile networks share addresses.
 
@@ -63,7 +63,7 @@ Guests are tagged automatically when their home section differs from the session
 - Export each subject to a spreadsheet file (CSV).
 
 ## How it is built
-- One Cloudflare Worker serving the website and API, with a D1 database, on the free plan and a free `workers.dev` address.
+- One Cloudflare Worker serving the website and API, with a D1 database, on the free plan and a free `workers.dev` address. The address is fixed before the first sign-up, because passkeys stop working if it changes.
 - Free limits are far above one year group: 100,000 requests a day, and in D1 5 million rows read and 100,000 written a day with 500 MB per database. ([Workers limits](https://developers.cloudflare.com/workers/platform/limits/), [D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/))
 - QR codes are signed and checked on the server. Every rule is enforced on the server, not in the browser.
 - The website is in English. Names appear as written in the class list, including Arabic.
