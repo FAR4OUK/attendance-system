@@ -1,6 +1,6 @@
 # Attendance system: design
 
-Status: draft for approval. Where this differs from [context.md](../../context.md) or [the anti-cheating review](../../anti-cheating-review.md), this document wins.
+Status: approved by the owner on 2026-12-12. Where this differs from [context.md](../../context.md) or [the anti-cheating review](../../anti-cheating-review.md), this document wins.
 
 ## Why
 Practical sessions are taken on paper. Students often attend another section's session, so nobody can see one student's attendance across sections and teachers. This website records each attendance against the student, and makes it hard to get attendance without being there.
