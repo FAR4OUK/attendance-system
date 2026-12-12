@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Attendance</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<h1>Attendance</h1>
+<div id="signed-out" hidden>
+  <button id="passkey" class="primary">Sign in with fingerprint, face or screen lock</button>
+  <p><a href="/signup">New here? Create your account</a></p>
+  <details>
+    <summary>My phone uses a password</summary>
+    <form id="password-form">
+      <label>ID <input id="id" inputmode="numeric" autocomplete="username" required></label>
+      <label>Password <input id="password" type="password" autocomplete="current-password" required></label>
+      <button>Sign in</button>
+    </form>
+  </details>
+</div>
+<div id="signed-in" hidden>
+  <p>Signed in as <strong id="who"></strong></p>
+  <div id="links"></div>
+  <button id="sign-out">Sign out</button>
+</div>
+<p id="message" role="alert"></p>
+<script type="module" src="/js/home.js"></script>
+</body>
+</html>
