@@ -1,0 +1,4 @@
+# Settings for running on your own computer. Copy this file to .dev.vars
+SECRET=local-dev-secret
+SETUP_TOKEN=local-setup
+ORIGIN=http://localhost:8787

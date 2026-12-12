@@ -1,10 +1,53 @@
 # Attendance system
 
-Web attendance for practical sessions, for one year group (senior year).
+A website that records attendance in practical sessions for one university year group.
 
-**Status: design in progress. No code yet.**
+The teacher shows a changing QR code. Students scan it with their own phones. Each attendance is saved against the student, so it does not matter which section's session or which teacher they went to.
 
-- [Project context](docs/context.md): the starting point for the design.
+**Status:** built and tested on a computer. **Not hosted yet, and not yet tried in a real lab or on real phones.** It costs nothing to run.
 
-Student names and IDs are private and are never committed to this repository.
-- [Design](docs/superpowers/specs/2026-12-12-attendance-design.md): the current design (draft).
+## Start here
+| You want to | Read |
+|---|---|
+| Understand the project and why it is built this way | [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md) |
+| Put it online, step by step | [docs/HOSTING.md](docs/HOSTING.md) |
+| Set it up as admin | [docs/guide-admin.md](docs/guide-admin.md) |
+| Run a session as a teacher | [docs/guide-teacher.md](docs/guide-teacher.md) |
+| Sign up and scan as a student | [docs/guide-student.md](docs/guide-student.md) |
+| See what was built, decided and left open | [docs/BUILD-LOG.md](docs/BUILD-LOG.md) |
+
+## Run it on your computer
+You need [Node.js](https://nodejs.org) 22 or newer.
+
+```powershell
+npm install
+```
+```powershell
+Copy-Item .dev.vars.example .dev.vars
+```
+```powershell
+npx wrangler d1 migrations apply DB --local
+```
+```powershell
+npm run dev
+```
+
+Then open <http://localhost:8787/setup>. The setup code is the `SETUP_TOKEN` line in `.dev.vars`.
+
+Checks: `npm test` and `npm run typecheck`.
+
+## What is where
+```text
+src/index.ts      the server's entry point
+src/routes/       what each web address does (accounts, admin, sessions, scanning, tables)
+src/db/           database queries
+src/shared/       the rules: location, weeks, absences, QR codes, class list reading
+src/client/       the code that runs in the browser
+public/           the pages and their styling
+migrations/       the database tables
+test/             automated tests
+docs/             documentation
+```
+
+## Privacy
+Student names, IDs and class lists are private. They live only in the hosted database and are never committed to this repository.
