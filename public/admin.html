@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Setup</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<p><a href="/">← Home</a></p>
+<h1>Setup</h1>
+<p id="message" role="alert"></p>
+
+<h2>1. Lab location and time</h2>
+<p id="location-missing" class="warn">No lab location yet. Students cannot scan until you save one.</p>
+<form id="settings-form">
+  <button type="button" id="here">Use where I am now (stand at the lab building)</button>
+  <label>Latitude <input id="lat" inputmode="decimal"></label>
+  <label>Longitude <input id="lon" inputmode="decimal"></label>
+  <label>Radius in metres <input id="radius" type="number" min="20" max="5000" required></label>
+  <label>Time zone <input id="timezone" required></label>
+  <label>The week starts on <select id="weekStart"><option value="6">Saturday</option><option value="0">Sunday</option><option value="1">Monday</option></select></label>
+  <button class="primary">Save settings</button>
+</form>
+
+<h2>2. Class list</h2>
+<p id="counts" class="muted"></p>
+<label>Choose a .md or .csv file <input id="file" type="file" accept=".md,.csv,.txt"></label>
+<label>or paste the list here <textarea id="list" rows="6" dir="auto"></textarea></label>
+<button id="preview">Preview</button>
+<button id="commit" class="primary" hidden>Save these students</button>
+<div id="preview-result"></div>
+
+<h2>3. Teachers</h2>
+<form id="invite-form">
+  <label>Teacher name <input id="teacher-name" required></label>
+  <label><input id="teacher-admin" type="checkbox"> Also an admin</label>
+  <button class="primary">Create invite link</button>
+</form>
+<div id="invite-link"></div>
+<div id="staff"></div>
+
+<h2>4. Subjects</h2>
+<form id="subject-form">
+  <label>Subject name <input id="subject-name" required></label>
+  <label>First day of term <input id="term-start" type="date" required></label>
+  <button class="primary">Add subject</button>
+</form>
+<div id="subjects"></div>
+
+<h2>Reset a student sign-in</h2>
+<form id="reset-form">
+  <label>Student ID <input id="reset-id" inputmode="numeric" required></label>
+  <button>Reset</button>
+</form>
+
+<details><summary>Change log</summary><div id="changes"></div></details>
+<script type="module" src="/js/admin.js"></script>
+</body>
+</html>

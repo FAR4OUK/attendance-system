@@ -73,3 +73,8 @@ export const passkeyIds = async (db: D1Database, accountId: number) =>
 
 export const saveCounter = (db: D1Database, credentialId: string, counter: number) =>
   db.prepare('UPDATE passkeys SET counter = ? WHERE credential_id = ?').bind(counter, credentialId).run();
+
+export const addPasskey = (db: D1Database, accountId: number, key: { id: string; publicKey: Uint8Array; counter: number }) =>
+  db.prepare('INSERT INTO passkeys (credential_id, account_id, public_key, counter) VALUES (?, ?, ?, ?)')
+    .bind(key.id, accountId, key.publicKey, key.counter)
+    .run();

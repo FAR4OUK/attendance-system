@@ -2,7 +2,7 @@ import { generateAuthenticationOptions, generateRegistrationOptions, verifyRegis
 import { Hono } from 'hono';
 import { deleteCookie, getCookie } from 'hono/cookie';
 import { checkAssertion, currentAccount, fail, passwordHash, requireAccount, rp, signIn, type Ctx } from '../auth';
-import { accountByCollegeId, createWithPasskey, createWithPassword, hasAdmin, listedStudent, passkeyIds, type NewAccount } from '../db/auth';
+import { accountByCollegeId, addPasskey, createWithPasskey, createWithPassword, hasAdmin, listedStudent, passkeyIds, type NewAccount } from '../db/auth';
 import { peekToken, putToken, takeToken } from '../db/tokens';
 import type { App } from '../env';
 import { randomToken } from '../shared/crypto';
@@ -15,7 +15,7 @@ const FAIL_MS = 15 * 60 * 1000;
 const MAX_FAILS = 10;
 
 type SignUp = { collegeId?: string; name?: string; section?: number; invite?: string; setup?: string };
-type Pending = NewAccount & { invite?: string };
+type Pending = NewAccount & { invite?: string; accountId?: number };
 
 const cleanName = (name: unknown) => (typeof name === 'string' ? name.trim().replace(/\s+/g, ' ').slice(0, 120) : '');
 
@@ -25,8 +25,8 @@ async function pendingAccount(c: Ctx, body: SignUp): Promise<Pending> {
   if (body.invite) {
     const row = await peekToken(db, 'invite', body.invite);
     if (!row?.data) throw fail(403, 'This invitation has expired or was already used');
-    const { name, isAdmin } = JSON.parse(row.data) as { name: string; isAdmin: boolean };
-    return { collegeId: null, name, section: null, isAdmin, isTeacher: true, invite: body.invite };
+    const { name, isAdmin, accountId } = JSON.parse(row.data) as { name: string; isAdmin: boolean; accountId?: number };
+    return { collegeId: null, name, section: null, isAdmin, isTeacher: true, invite: body.invite, accountId };
   }
   const isAdmin = body.setup !== undefined;
   if (isAdmin && (body.setup !== c.env.SETUP_TOKEN || (await hasAdmin(db)))) throw fail(403, 'Setup is not available');
@@ -51,7 +51,7 @@ async function pendingAccount(c: Ctx, body: SignUp): Promise<Pending> {
 
 async function create(c: Ctx, pending: Pending, make: (a: NewAccount) => Promise<number>) {
   if (pending.invite && !(await takeToken(c.env.DB, 'invite', pending.invite))) throw fail(403, 'This invitation was already used');
-  const { invite, ...account } = pending;
+  const { invite, accountId, ...account } = pending;
   try {
     await signIn(c, await make(account));
   } catch (error) {
@@ -109,7 +109,13 @@ auth.post('/register/verify', async (c) => {
   }).catch(() => null);
   if (!result?.verified) throw fail(400, 'Your phone could not be verified. Please try again.');
   const { credential } = result.registrationInfo;
-  return create(c, data.pending, (account) => createWithPasskey(c.env.DB, account, credential));
+  return create(c, data.pending, async (account) => {
+    // A reset teacher gets a new passkey on the same account.
+    const existing = data.pending.accountId;
+    if (!existing) return createWithPasskey(c.env.DB, account, credential);
+    await addPasskey(c.env.DB, existing, credential);
+    return existing;
+  });
 });
 
 auth.post('/password/register', async (c) => {

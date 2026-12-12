@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import type { App } from './env';
-import { admin } from './routes/admin';
+import { admin, staff } from './routes/admin';
 import { auth } from './routes/auth';
 
 const app = new Hono<App>();
@@ -17,6 +17,7 @@ app.use('/api/*', async (c, next) => {
 
 app.route('/api/auth', auth);
 app.route('/api/admin', admin);
+app.route('/api', staff);
 app.notFound((c) => c.json({ error: 'Not found' }, 404));
 app.onError((error, c) => {
   if (error instanceof HTTPException) return c.json({ error: error.message }, error.status);
