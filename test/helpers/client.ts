@@ -5,7 +5,7 @@ import type { Env } from '../../src/env';
 export const testEnv = env as unknown as Env;
 
 export class Client {
-  private cookies = new Map<string, string>();
+  cookies = new Map<string, string>();
 
   constructor(private headers: Record<string, string> = {}) {}
 

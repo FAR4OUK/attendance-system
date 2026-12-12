@@ -3,6 +3,7 @@ import { HTTPException } from 'hono/http-exception';
 import type { App } from './env';
 import { admin, staff } from './routes/admin';
 import { auth } from './routes/auth';
+import { scan } from './routes/scan';
 import { screens, sessions } from './routes/sessions';
 
 const app = new Hono<App>();
@@ -20,6 +21,7 @@ app.route('/api/auth', auth);
 app.route('/api/admin', admin);
 app.route('/api/sessions', sessions);
 app.route('/api/screens', screens);
+app.route('/api/scan', scan);
 app.route('/api', staff);
 app.notFound((c) => c.json({ error: 'Not found' }, 404));
 app.onError((error, c) => {
