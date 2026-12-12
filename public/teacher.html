@@ -30,6 +30,11 @@
   <button id="end" class="primary">End session</button>
   <button id="check">Name check (optional)</button>
   <div id="name-check"></div>
+  <form id="manual-form">
+    <label>Student whose scan failed (name or ID) <input id="manual" list="missing" dir="auto" required></label>
+    <datalist id="missing"></datalist>
+    <button>Add as present</button>
+  </form>
   <div class="scroll"><table><tbody id="people"></tbody></table></div>
   <p><button id="delete">Delete this session (started by mistake)</button></p>
 </div>

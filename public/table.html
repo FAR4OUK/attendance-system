@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Attendance tables</title><link rel="stylesheet" href="/style.css"></head>
+<body class="wide">
+<p><a href="/">← Home</a></p>
+<h1>Attendance tables</h1>
+<div id="tabs"></div>
+<p id="message" role="alert"></p>
+<div id="tools" hidden>
+  <p id="read-only" class="muted" hidden>You can view this subject. Only its teachers can change it.</p>
+  <input id="search" placeholder="Search by name or ID">
+  <label><input id="only-notices" type="checkbox"> Only students with a notice or exemption</label>
+  <p><a id="export" href="#">Download as a spreadsheet (CSV)</a></p>
+</div>
+<div id="details"></div>
+<div class="scroll"><table><tbody id="table"></tbody></table></div>
+<div id="others-view" hidden>
+  <h2>Other students</h2>
+  <p class="muted">These IDs are not on the class list and count for nobody until linked. Tap a name to link it.</p>
+  <div class="scroll"><table><tbody id="others"></tbody></table></div>
+</div>
+<p class="muted">✅ attended · ❌ absent · 🟡 excused · * has a warning, tap to read it</p>
+<script type="module" src="/js/table.js"></script>
+</body>
+</html>

@@ -32,6 +32,12 @@ function open(id: number) {
   $('qr').textContent = '';
   delete $('qr').dataset.url;
   stop = poll(refresh);
+  void guard(loadMissing);
+}
+
+async function loadMissing() {
+  const { students } = await api('GET', `/api/sessions/${current}/missing`);
+  $('missing').replaceChildren(...students.map((s: any) => el('option', { value: s.collegeId }, s.name)));
 }
 
 async function refresh() {
@@ -70,6 +76,12 @@ onSubmit('pair-form', async () => {
   $<HTMLFormElement>('pair-form').reset();
   $('message').textContent = 'The screen is connected.';
   $('message').className = 'ok';
+});
+
+onSubmit('manual-form', async () => {
+  await api('POST', `/api/sessions/${current}/manual`, { collegeId: value('manual') });
+  $<HTMLFormElement>('manual-form').reset();
+  await Promise.all([refresh(), loadMissing()]);
 });
 
 $('here').onclick = () => guard(async () => { showHere = !showHere; delete $('qr').dataset.url; $('qr').textContent = ''; await refresh(); });

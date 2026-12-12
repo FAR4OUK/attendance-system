@@ -152,3 +152,27 @@ screens.get('/state', async (c) => {
   const session = await findSession(c.env.DB, (JSON.parse(row.data) as { sessionId: number }).sessionId);
   return c.json(session ? await live(c, session) : { waiting: true });
 });
+
+sessions.get('/:id/missing', async (c) => {
+  const { session } = await ownSession(c);
+  const rows = await c.env.DB.prepare(
+    'SELECT college_id AS collegeId, name, section FROM students WHERE college_id NOT IN (SELECT college_id FROM attendance WHERE session_id = ?) ORDER BY section = ? DESC, name',
+  ).bind(session.id, session.section).all();
+  return c.json({ students: rows.results });
+});
+
+// Replaces a paper list: only during the week of the session, and marked as added by a teacher.
+sessions.post('/:id/manual', async (c) => {
+  const { session, meId } = await ownSession(c);
+  if (!(await isThisWeek(c, session.started_at))) throw fail(409, 'Students can only be added during the week of the session');
+  const collegeId = normaliseId((await c.req.json<{ collegeId?: string }>()).collegeId ?? '');
+  const known = collegeId
+    ? await c.env.DB.prepare('SELECT 1 FROM students WHERE college_id = ?1 UNION SELECT 1 FROM accounts WHERE college_id = ?1').bind(collegeId).first()
+    : null;
+  if (!known) throw fail(404, 'No student with that ID');
+  await c.env.DB.prepare("INSERT OR IGNORE INTO attendance (session_id, college_id, source, at) VALUES (?, ?, 'teacher', ?)")
+    .bind(session.id, collegeId, Date.now())
+    .run();
+  await logChange(c.env.DB, meId, 'added by hand', `${collegeId} to ${session.subject}, section ${session.section}`);
+  return c.json({ ok: true });
+});
