@@ -70,7 +70,7 @@ Only the distance and accuracy are saved, never the coordinates.
 
 ### Things to know before changing the code
 - The free plan allows **about 50 database queries per request**. Load data in bulk, never in a loop. `test/routes/limits.test.ts` checks this.
-- The free plan allows **10 ms of server CPU per request**. That is why password stretching happens on the phone.
+- The free plan allows **10 ms of server CPU per request**. That is why password stretching happens on the phone, and why the full table is worked out in the teacher's browser (`src/shared/table.ts`).
 - Every rule is enforced on the server. The browser is never trusted for permissions.
 - Put names on a page as text, never as HTML.
 - The website address must never change once people have signed up: passkeys are tied to it.

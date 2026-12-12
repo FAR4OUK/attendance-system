@@ -127,6 +127,7 @@ Do this every few weeks and before any change to the database.
 | "The lab location is not set yet" | Admin: Setup, step 1. |
 | Students in the lab are told they are away | They should turn on precise location. Otherwise raise the radius in Setup. |
 | "Something went wrong" | Run `npx wrangler tail`, repeat the action, and read the error that appears. |
+| A wrong line was saved from the class list | `npx wrangler d1 execute DB --remote --command "DELETE FROM students WHERE college_id='THE-ID'"` |
 | The only admin lost their phone | Run the command below, then open `/setup` again. |
 
 ```powershell

@@ -10,6 +10,7 @@ Open your website, sign in and tap **Setup**. Do these once, in order.
 ## Later
 - **A student cannot sign in, or someone took their ID:** check their college card, then **Reset a student sign-in**. Their attendance is kept.
 - **A teacher has a new phone:** tap **Reset sign-in** by their name and send them the new link.
+- **A teacher leaves:** reset their sign-in, do **not** send the link, and untick them from their subjects.
 - **Change log:** shows who changed what. Teachers can see it too.
 
 Never put the class list in the project folder's code or send it to anyone who does not need it.

@@ -14,5 +14,5 @@ No working screen? Tap **Show or hide the QR code on this device** and let stude
 ## If you want to
 - **Name check:** shows 3 names to call out. Remove anyone who does not answer.
 - **A scan failed:** add the student under "Student whose scan failed". You can do this until the end of that week.
-- **Started by mistake:** tap **Delete this session**, during the same week. Otherwise that section is marked absent for it.
+- **Started by mistake:** tap **Delete this session**, or later open **Attendance tables**, tap the week number and delete it there. Otherwise that section is marked absent for it.
 - **Excuse or exempt a student:** open **Attendance tables**. Tap a mark to change that week, or a name for the student's history, exemption and section.
