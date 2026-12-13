@@ -32,6 +32,7 @@ The second requirement matters as much as the first: **nobody should get attenda
 | Texting your password to a friend | No passwords: sign-in is the phone's own unlock, asked on every scan |
 | One phone scanning for two people | One scan per browser per session (a private tab gets around it), and a "may be one phone" warning |
 | Creating an account with someone else's ID | The real owner finds it taken and a teacher resets it |
+| Typing many IDs to collect students' names | One connection may try 40 different IDs an hour, and a registered student's name is never shown. This slows collecting down; changing connection starts a new count |
 | Anything else | Optional name check: the screen shows 3 names to call out |
 
 **What it does not stop:** a student who sets up their account on a friend's phone in advance, fake location apps, scanning and then leaving, and signing up with the agreement of a student who never signs up. A website cannot fully prevent these without a person looking.

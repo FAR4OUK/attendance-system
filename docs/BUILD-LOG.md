@@ -62,10 +62,9 @@ Asked for by the owner: a design in Claude Design, planned by one AI model (Opus
 
 A second check the same day tried every screen at phone and projector sizes. Fixed: the lab screen grew a long scrollbar with a big section; signed-out and empty pages showed the key of marks; the history panel ran two phrases together.
 
-## Known and left as they are
-**Worth deciding before launch**
-- Anyone who knows the address can type IDs into the sign-up page one by one and collect the names. Showing the name is by design, but there is no limit on tries.
+**Sign-up limit** (asked for by the owner): one connection may try 40 different IDs an hour, and a registered student's name is never returned. Counting different IDs means a student retrying their own uses one. If honest students are refused, raise `MAX_IDS` in `src/routes/auth.ts`. Someone who changes connection gets a new count, so names of students not yet registered can still be collected slowly.
 
+## Known and left as they are
 **Small**
 - A scan arriving in the same instant a session is ended or deleted can still be saved.
 - A student already recorded who scans again after the end is told the session has ended.

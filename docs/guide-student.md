@@ -20,6 +20,7 @@ Do this on **your own phone**.
 | You seem to be away from the lab | Turn on location and precise location, then try again |
 | The page opened inside another app | Open it in Safari or Chrome |
 | This ID already has an account | Show your college card to a teacher, who resets it |
+| Too many IDs were tried from this connection | Switch between mobile data and Wi-Fi, or wait an hour |
 
 If it still fails, ask the teacher to add you **during the session**.
 

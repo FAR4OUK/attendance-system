@@ -3,9 +3,9 @@ import { Hono } from 'hono';
 import { deleteCookie, getCookie } from 'hono/cookie';
 import { checkAssertion, currentAccount, fail, passwordHash, requireAccount, rp, signIn, type Ctx } from '../auth';
 import { accountByCollegeId, addPasskey, createWithPasskey, createWithPassword, hasAdmin, listedStudent, passkeyIds, type NewAccount } from '../db/auth';
-import { peekToken, putToken, takeToken } from '../db/tokens';
+import { allowTry, peekToken, putToken, takeToken } from '../db/tokens';
 import type { App } from '../env';
-import { randomToken } from '../shared/crypto';
+import { randomToken, sha256 } from '../shared/crypto';
 import { normaliseId } from '../shared/ids';
 
 export const auth = new Hono<App>();
@@ -13,11 +13,21 @@ export const auth = new Hono<App>();
 const CHALLENGE_MS = 5 * 60 * 1000;
 const FAIL_MS = 15 * 60 * 1000;
 const MAX_FAILS = 10;
+// Room for a lab section behind one shared address. Raise it here if honest students are refused.
+const TRY_MS = 60 * 60 * 1000;
+const MAX_IDS = 40;
 
 type SignUp = { collegeId?: string; name?: string; section?: number; invite?: string; setup?: string };
 type Pending = NewAccount & { invite?: string; accountId?: number };
 
 const cleanName = (name: unknown) => (typeof name === 'string' ? name.trim().replace(/\s+/g, ' ').slice(0, 120) : '');
+
+/** Sign-up shows the name behind an ID, so one connection may only try so many different IDs. */
+async function limitIds(c: Ctx, collegeId: string) {
+  const address = await sha256(`${c.env.SECRET}:${c.req.header('cf-connecting-ip') ?? ''}`);
+  if (!(await allowTry(c.env.DB, address, collegeId, TRY_MS, MAX_IDS)))
+    throw fail(429, 'Too many IDs were tried from this connection. Wait an hour, or try another connection.');
+}
 
 /** Works out whose account a sign-up is for, and refuses it if it is not allowed. */
 async function pendingAccount(c: Ctx, body: SignUp): Promise<Pending> {
@@ -40,6 +50,7 @@ async function pendingAccount(c: Ctx, body: SignUp): Promise<Pending> {
     return { collegeId: null, name, section: null, isAdmin, isTeacher: false };
   }
 
+  await limitIds(c, collegeId);
   if (await accountByCollegeId(db, collegeId)) throw fail(409, 'This ID already has an account. Ask a teacher to reset it.');
   const listed = await listedStudent(db, collegeId);
   const name = listed?.name ?? cleanName(body.name);
@@ -73,8 +84,10 @@ auth.post('/logout', async (c) => {
 auth.post('/lookup', async (c) => {
   const collegeId = normaliseId((await c.req.json<{ collegeId?: string }>()).collegeId ?? '');
   if (!collegeId) throw fail(400, 'The ID must be numbers only');
+  await limitIds(c, collegeId);
   const [listed, existing] = await Promise.all([listedStudent(c.env.DB, collegeId), accountByCollegeId(c.env.DB, collegeId)]);
-  return c.json({ name: listed?.name ?? null, taken: !!existing });
+  // A registered student's name is never shown: the page only says the ID is taken.
+  return c.json({ name: existing ? null : (listed?.name ?? null), taken: !!existing });
 });
 
 auth.post('/register/options', async (c) => {
