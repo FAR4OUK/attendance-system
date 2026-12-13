@@ -54,7 +54,7 @@ Only the distance and accuracy are saved, never the coordinates.
 ## The table
 - One tab per subject, one row per student, up to 12 week columns.
 - A column is a week in which the subject had at least one session, so holidays take none.
-- ✅ attended any session of the subject that week. ❌ the week is over and the student's section had a session. 🟡 excused. A dot means not decided.
+- Present (double ring, P): attended any session of the subject that week. Absent (square, A): the week is over and the student's section had a session. Excused (diamond, E). A dotted circle means not decided. The downloaded CSV writes present, absent and excused as words, and leaves undecided cells empty.
 - Notices by absences: 3 first notice, 4 second notice, 5 or more suspended. A teacher can mark a student exempt in one subject.
 - A teacher of the subject can mark a week present or excused, remove a scan, or add a student by hand during the week of the session.
 - IDs that are not on the class list appear under "Other students" until a teacher links them.

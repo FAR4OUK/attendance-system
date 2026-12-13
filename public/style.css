@@ -103,6 +103,8 @@ summary { min-height: 44px; display: list-item; padding-top: 10px; cursor: point
 .marks { display: flex; flex-wrap: wrap; gap: 6px; }
 .key { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; font-size: .875rem; color: var(--muted); }
 .key > span { display: inline-flex; align-items: center; gap: 6px; }
+/* No key under an empty page (signed out, or nothing found). */
+#subjects:empty ~ .key, .main:has(#table:empty) > .key { display: none; }
 .flagged { position: relative; }
 .flagged::after { content: ''; position: absolute; top: 4px; inset-inline-end: 4px; border-left: 4px solid transparent; border-right: 4px solid transparent; border-bottom: 7px solid var(--warning); }
 
@@ -159,7 +161,7 @@ body.lab header.bar:hover, body.lab header.bar:focus-within { opacity: 1; }
 .lab-head .count span { font-size: 1.75rem; }
 .lab-body { display: flex; flex-wrap: wrap; gap: 3rem; align-items: flex-start; }
 body.lab #qr { flex: none; width: min(70vh, 55vw, 100%); padding: 2rem; }
-.lab-side { flex: 1; min-width: 16rem; }
+.lab-side { flex: 1; min-width: 16rem; max-height: calc(100vh - 13rem); overflow: hidden; }
 #closed { flex: none; width: min(70vh, 100%); aspect-ratio: 1; margin: 0; display: grid; place-items: center; background: var(--tint); border-radius: 6px; font-size: 2rem; font-weight: 600; }
 #names { display: flex; flex-wrap: wrap; gap: 10px; font-size: 1.25rem; }
 #names span { padding: 6px 14px; border: 1.5px solid var(--line); border-radius: 6px; background: var(--surface); }

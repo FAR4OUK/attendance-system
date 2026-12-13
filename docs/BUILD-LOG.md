@@ -60,6 +60,8 @@ Asked for by the owner: a design in Claude Design, planned by one AI model (Opus
 - Looked at in a browser here: home, setup, teacher session, lab screen, tables with the details panel, the success stamp. **Not looked at on a real phone or projector.**
 - Differences from the canvas: none intended in layout; the stamp shrinks into place but does not fade, so it can never be invisible.
 
+A second check the same day tried every screen at phone and projector sizes. Fixed: the lab screen grew a long scrollbar with a big section; signed-out and empty pages showed the key of marks; the history panel ran two phrases together.
+
 ## Known and left as they are
 **Worth deciding before launch**
 - Anyone who knows the address can type IDs into the sign-up page one by one and collect the names. Showing the name is by design, but there is no limit on tries.

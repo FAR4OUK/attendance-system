@@ -149,7 +149,7 @@ async function history(collegeId: string) {
       : null,
     !listed && data.canEdit ? action('Link', () => api('POST', `/api/table/${subjectId}/link`, { fromId: collegeId, toId: linkTo.value })) : null,
     el('h2', {}, 'All subjects'),
-    ...h.subjects.map((s: any) => el('p', {}, `${s.name}: `, el('span', { class: 'num' }, statusText(s.row.cells.map((c: any) => c.value))), `, ${s.row.absences} absences ${NOTICE[s.row.notice]}`)),
+    ...h.subjects.map((s: any) => el('p', {}, `${s.name}: `, el('span', { class: 'num' }, statusText(s.row.cells.map((c: any) => c.value))), `, ${s.row.absences} ${s.row.absences === 1 ? 'absence' : 'absences'}${NOTICE[s.row.notice] ? `, ${NOTICE[s.row.notice]}` : ''}`)),
     el('h2', {}, 'Every attendance'),
     ...h.records.map((r: any) => el('p', {}, `${when(r.at)}, ${r.subject}, section ${r.section}, ${r.teacher}${notes(r) ? `, ${notes(r)}` : ''}`)),
   );
