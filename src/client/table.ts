@@ -1,7 +1,9 @@
 import { buildTable } from '../shared/table';
+import { weekKey } from '../shared/weeks';
 import { matches } from './lib/flow';
 import { notes } from './lib/live';
-import { NOTICE, SYMBOL, when } from './lib/tables';
+import { statusText, STATUS } from './lib/marks';
+import { mark, NOTICE, when } from './lib/tables';
 import { $, api, el, guard } from './lib/ui';
 
 let subjectId = 0;
@@ -19,8 +21,12 @@ async function subjects() {
 async function open(id: number) {
   subjectId = id;
   const records = await api('GET', `/api/table/${id}`);
-  data = { ...buildTable(records), canEdit: records.canEdit };
-  for (const tab of $('tabs').children) tab.classList.toggle('primary', (tab as HTMLElement).dataset.id === String(id));
+  data = { ...buildTable(records), canEdit: records.canEdit, thisWeek: weekKey(records.now, records.timezone, records.weekStart) };
+  for (const tab of $('tabs').children) {
+    const chosen = (tab as HTMLElement).dataset.id === String(id);
+    tab.classList.toggle('primary', chosen);
+    tab.setAttribute('aria-pressed', String(chosen));
+  }
   $('export').setAttribute('href', `/api/table/${id}/export`);
   $('tools').hidden = false;
   $('read-only').hidden = data.canEdit;
@@ -36,24 +42,32 @@ function draw() {
   const match = (r: any) => matches(r, filter) && (!onlyNotices || r.notice !== 'none');
 
   const head = () => el('tr', {},
-    el('th', { class: 'name' }, 'Name'), el('th', {}, 'ID'),
-    ...data.weeks.map((w: any, i: number) => el('th', { title: `Week of ${w.key}` }, el('button', { click: () => sessionsOf(i) }, String(i + 1)))),
+    el('th', { class: 'name' }, 'Name'), el('th', { class: 'id' }, 'ID'),
+    ...data.weeks.map((w: any, i: number) => el('th', { class: w.key === data.thisWeek ? 'now' : '', title: `Week of ${w.key}` },
+      el('button', { 'aria-label': `Sessions in week ${i + 1}`, click: () => sessionsOf(i) }, String(i + 1)))),
     el('th', {}, 'Absences'), el('th', {}, 'Notice'),
   );
-  const row = (r: any) => el('tr', { class: r.notice === 'none' || r.notice === 'exempt' ? '' : 'suspended' },
-    el('td', { class: 'name', dir: 'auto' }, el('button', { click: () => guard(() => history(r.collegeId)) }, r.name)),
-    el('td', {}, r.collegeId),
-    ...r.cells.map((c: any, i: number) => el('td', {}, el('button', { click: () => guard(() => cell(r, i)) }, SYMBOL[c.value]! + (c.entries.some((e: any) => e.flags) ? '*' : '')))),
-    el('td', {}, String(r.absences)),
-    el('td', {}, NOTICE[r.notice]!),
+  const row = (r: any) => el('tr', { class: ({ first: 'noticed', second: 'noticed', suspended: 'suspended', exempt: 'exempt' } as Record<string, string>)[r.notice] ?? '' },
+    el('td', { class: 'name' }, el('button', { click: () => guard(() => history(r.collegeId)) }, el('bdi', {}, r.name))),
+    el('td', { class: 'id' }, r.collegeId),
+    ...r.cells.map((c: any, i: number) => el('td', {}, el('button', {
+      class: c.entries.some((e: any) => e.flags) ? 'flagged' : '',
+      'aria-label': `${r.name}, week ${i + 1}: ${STATUS[c.value]!.label}${c.entries.some((e: any) => e.flags) ? ', has a warning' : ''}`,
+      click: () => guard(() => cell(r, i)),
+    }, mark(c.value)))),
+    el('td', { class: 'num' }, String(r.absences)),
+    el('td', { class: 'notice' }, NOTICE[r.notice]!),
   );
-  $('table').replaceChildren(head(), ...data.students.filter(match).map(row));
+  $('head').replaceChildren(head());
+  $('table').replaceChildren(...data.students.filter(match).map(row));
   $('others-view').hidden = data.others.length === 0;
-  $('others').replaceChildren(head(), ...data.others.map(row));
+  $('others-head').replaceChildren(head());
+  $('others').replaceChildren(...data.others.map(row));
 }
 
 function panel(title: string, ...body: (Node | null)[]) {
-  $('details').replaceChildren(el('div', { class: 'card' }, el('h2', { dir: 'auto' }, title), ...body.filter((n): n is Node => n !== null)));
+  const close = el('button', { class: 'small', click: () => $('details').replaceChildren() }, 'Close');
+  $('details').replaceChildren(el('div', { class: 'panel' }, close, el('h2', {}, el('bdi', {}, title)), ...body.filter((n): n is Node => n !== null)));
   $('details').scrollIntoView({ block: 'nearest' });
 }
 
@@ -66,12 +80,12 @@ function cell(r: any, i: number) {
   const url = `/api/table/${subjectId}/override`;
   const target = { collegeId: r.collegeId, week };
   panel(
-    `${r.name} · week ${i + 1} (from ${week})`,
-    el('p', { class: 'big' }, `${SYMBOL[c.value]} ${c.value === 'blank' ? 'not decided' : c.value}`),
+    `${r.name}, week ${i + 1} (from ${week})`,
+    el('p', { class: 'big' }, mark(c.value), ` ${STATUS[c.value]!.label}`),
     c.mark ? el('p', {}, `Marked ${c.mark.value} by ${c.mark.by} on ${when(c.mark.at)}`) : null,
     ...c.entries.map((e: any) =>
       el('p', {},
-        `${when(e.at)} · section ${e.section} · ${e.teacher}${notes(e) ? ` · ${notes({ ...e, section: e.section })}` : ''} `,
+        `${when(e.at)}, section ${e.section}, ${e.teacher}${notes(e) ? `, ${notes({ ...e, section: e.section })}` : ''} `,
         data.canEdit ? el('button', { class: 'small', click: () => guard(async () => {
           if (!confirm('Remove this attendance?')) return;
           await api('DELETE', `/api/sessions/${e.sessionId}/attendance/${r.collegeId}`);
@@ -97,7 +111,7 @@ function sessionsOf(i: number) {
     `Sessions in week ${i + 1} (from ${week.key})`,
     ...week.sessions.map((s: any) =>
       el('p', {},
-        `${when(s.at)} · section ${s.section} · ${s.teacher} · ${attended(s.id)} present `,
+        `${when(s.at)}, section ${s.section}, ${s.teacher}, ${attended(s.id)} present `,
         data.canEdit ? el('button', { class: 'small', click: () => guard(async () => {
           if (!confirm(`Delete this session and its ${attended(s.id)} attendance? Use this only if it was started by mistake.`)) return;
           await api('DELETE', `/api/sessions/${s.id}`);
@@ -135,9 +149,9 @@ async function history(collegeId: string) {
       : null,
     !listed && data.canEdit ? action('Link', () => api('POST', `/api/table/${subjectId}/link`, { fromId: collegeId, toId: linkTo.value })) : null,
     el('h2', {}, 'All subjects'),
-    ...h.subjects.map((s: any) => el('p', {}, `${s.name}: ${s.row.cells.map((c: any) => SYMBOL[c.value]).join(' ')} · ${s.row.absences} absences ${NOTICE[s.row.notice]}`)),
+    ...h.subjects.map((s: any) => el('p', {}, `${s.name}: `, el('span', { class: 'num' }, statusText(s.row.cells.map((c: any) => c.value))), `, ${s.row.absences} absences ${NOTICE[s.row.notice]}`)),
     el('h2', {}, 'Every attendance'),
-    ...h.records.map((r: any) => el('p', {}, `${when(r.at)} · ${r.subject} · section ${r.section} · ${r.teacher} ${notes(r)}`)),
+    ...h.records.map((r: any) => el('p', {}, `${when(r.at)}, ${r.subject}, section ${r.section}, ${r.teacher}${notes(r) ? `, ${notes(r)}` : ''}`)),
   );
 }
 

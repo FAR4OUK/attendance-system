@@ -1,7 +1,8 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Attendance</title><link rel="stylesheet" href="/style.css"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Attendance</title><link rel="stylesheet" href="/style.css"><script src="/js/theme.js"></script></head>
 <body>
+<header class="bar"></header>
 <h1>Attendance</h1>
 <div id="signed-out" hidden>
   <button id="passkey" class="primary">Sign in with fingerprint, face or screen lock</button>
@@ -17,7 +18,7 @@
 </div>
 <div id="signed-in" hidden>
   <p>Signed in as <strong id="who"></strong></p>
-  <div id="links"></div>
+  <nav id="links" class="rows" aria-label="Pages"></nav>
   <button id="sign-out">Sign out</button>
 </div>
 <p id="message" role="alert"></p>

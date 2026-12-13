@@ -1,4 +1,5 @@
 import { drawQr, notes, poll, type Person } from './lib/live';
+import { mark } from './lib/tables';
 import { $, api, el, guard, onSubmit, value } from './lib/ui';
 
 let current: number | null = null;
@@ -15,9 +16,10 @@ async function home() {
   $('no-subjects').hidden = data.subjects.length > 0;
   $('recent').replaceChildren(
     ...data.recent.map((s: any) =>
-      el('p', {},
-        el('button', { click: () => open(s.id) }, `${s.subject}, section ${s.section}`),
-        ` ${new Date(s.started_at).toLocaleString()} · ${s.teacher ?? ''} · ${s.count} present${s.open ? ' · open' : ''}`,
+      el('button', { class: 'row', click: () => open(s.id) },
+        el('strong', {}, `${s.subject}, section ${s.section}${s.open ? ' (open)' : ''}`),
+        el('span', { class: 'muted' }, `${new Date(s.started_at).toLocaleString()}, ${s.teacher ?? ''}`),
+        el('span', { class: 'muted' }, `${s.count} present`),
       ),
     ),
   );
@@ -46,23 +48,27 @@ async function refresh() {
   if (s.id !== current) return;
   $('title').textContent = `${s.subject}, section ${s.section}`;
   $('state').textContent = s.open ? 'Open' : 'Closed';
-  $('count').textContent = `${s.count} present`;
+  $('count').replaceChildren(String(s.count), el('span', {}, ' present'));
   $('end').hidden = !s.open;
   $('pairing').hidden = !s.open;
   // A closed session does not change by itself, so stop asking.
   if (!s.open) stop();
+  $('here').textContent = showHere ? 'Hide QR here' : 'Show QR here';
   drawQr($('qr'), showHere ? s.qr : null);
   $('people').replaceChildren(
     ...(s.people as Person[]).map((p) =>
-      el('tr', {},
-        el('td', { class: 'name', dir: 'auto' }, p.name),
-        el('td', {}, p.collegeId),
-        el('td', { class: 'warn' }, notes(p)),
-        el('td', {}, el('button', { class: 'small', click: () => guard(async () => {
+      el('div', {},
+        mark('present'),
+        el('div', { class: 'grow' },
+          el('div', { class: 'name' }, el('bdi', {}, p.name)),
+          el('div', { class: 'num muted' }, p.collegeId),
+          notes(p) ? el('div', { class: 'warn' }, notes(p)) : null,
+        ),
+        el('button', { class: 'small danger', click: () => guard(async () => {
           if (!confirm(`Remove ${p.name} from this session?`)) return;
           await api('DELETE', `/api/sessions/${current}/attendance/${p.collegeId}`);
           await refresh();
-        }) }, 'Remove')),
+        }) }, 'Remove'),
       ),
     ),
   );
@@ -90,7 +96,7 @@ $('here').onclick = () => guard(async () => { showHere = !showHere; delete $('qr
 $('check').onclick = () =>
   guard(async () => {
     const { names } = await api('POST', `/api/sessions/${current}/name-check`, {});
-    $('name-check').replaceChildren(el('p', { class: 'muted' }, 'Call these names. Remove anyone who does not answer.'), ...names.map((n: any) => el('p', { class: 'big', dir: 'auto' }, n.name)));
+    $('name-check').replaceChildren(el('p', { class: 'muted' }, 'Call these names. Remove anyone who does not answer.'), ...names.map((n: any) => el('p', { class: 'big' }, el('bdi', {}, n.name))));
   });
 $('end').onclick = () => guard(async () => { await api('POST', `/api/sessions/${current}/end`, {}); await refresh(); });
 $('delete').onclick = () =>

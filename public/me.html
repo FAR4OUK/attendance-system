@@ -1,12 +1,13 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>My attendance</title><link rel="stylesheet" href="/style.css"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>My attendance</title><link rel="stylesheet" href="/style.css"><script src="/js/theme.js"></script></head>
 <body>
-<p><a href="/">← Home</a></p>
+<header class="bar"><a href="/">Home</a></header>
 <h1>My attendance</h1>
 <p id="who"></p>
 <p id="message" role="alert"></p>
 <div id="subjects"></div>
+<p class="key"><span><span class="mark present" aria-hidden="true">P</span>Present</span><span><span class="mark absent" aria-hidden="true">A</span>Absent</span><span><span class="mark excused" aria-hidden="true">E</span>Excused</span><span><span class="mark blank" aria-hidden="true"></span>Not decided</span></p>
 <script type="module" src="/js/me.js"></script>
 </body>
 </html>

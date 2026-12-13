@@ -53,6 +53,13 @@ Each was made without asking the owner. The last column is what it costs if the 
 | A newer testing tool than planned (`@cloudflare/vitest-plugin`) | The planned one is renamed and no longer updated | Nothing |
 | Warnings from development tools left in place | Nothing that runs online is affected (`npm audit --omit=dev` is clean) | Revisit when updating tools |
 
+## Redesign (2026-12-13)
+Asked for by the owner: a design in Claude Design, planned by one AI model (Opus) and carried out by another (Sonnet), with dark and light mode.
+
+- Six screens in both themes are on the [design canvas](https://claude.ai/artifact/Y4YESUzmgc3SfHjhWppHPJ), and the pages were restyled to match.
+- Looked at in a browser here: home, setup, teacher session, lab screen, tables with the details panel, the success stamp. **Not looked at on a real phone or projector.**
+- Differences from the canvas: none intended in layout; the stamp shrinks into place but does not fade, so it can never be invisible.
+
 ## Known and left as they are
 **Worth deciding before launch**
 - Anyone who knows the address can type IDs into the sign-up page one by one and collect the names. Showing the name is by design, but there is no limit on tries.

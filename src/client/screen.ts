@@ -34,12 +34,14 @@ async function refresh() {
   }
   save({ ...current!, at: 0 });
   $('title').textContent = `${state.subject}, section ${state.section}`;
-  $('count').textContent = `${state.count} present`;
+  $('count').replaceChildren(String(state.count), el('span', {}, ' present'));
   $('closed').hidden = state.open;
   drawQr($('qr'), state.qr);
-  $('names').replaceChildren(...state.people.map((p: any) => el('span', { dir: 'auto', class: 'card' }, p.name)));
+  // Newest first, so a student can see their own name arrive.
+  $('names').replaceChildren(...[...state.people].reverse().map((p: any) => el('span', { dir: 'auto' }, p.name)));
+  $('names').hidden = !!state.nameCheck;
   $('name-check').hidden = !state.nameCheck;
-  $('picked').replaceChildren(...(state.nameCheck ?? []).map((p: any) => el('p', { class: 'big', dir: 'auto' }, p.name)));
+  $('picked').replaceChildren(...(state.nameCheck ?? []).map((p: any) => el('p', {}, el('bdi', {}, p.name))));
 }
 
 function start() {

@@ -1,12 +1,12 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Scan</title><link rel="stylesheet" href="/style.css"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Scan</title><link rel="stylesheet" href="/style.css"><script src="/js/theme.js"></script></head>
 <body>
-<p><a href="/">← Home</a></p>
+<header class="bar"><a href="/">Home</a></header>
 <h1>Record attendance</h1>
 <p id="message" role="alert"></p>
 <div id="scanner" hidden>
-  <button id="open-camera" class="primary">Scan the code on the screen</button>
+  <button id="open-camera" class="primary">Scan the code</button>
   <div id="camera"></div>
 </div>
 <div id="sign-in" hidden>
@@ -24,10 +24,13 @@
 <div id="confirm" hidden>
   <p>You are <strong id="who"></strong></p>
   <label id="password-row" hidden>Password <input id="password" type="password" autocomplete="current-password"></label>
-  <button id="record" class="primary big">Record my attendance</button>
+  <button id="record" class="primary">Record my attendance</button>
   <p class="muted">Your phone will ask for your location and to unlock. Your location is checked, not stored.</p>
 </div>
-<div id="result" hidden><p id="result-text" class="big ok"></p></div>
+<div id="result" hidden>
+  <div class="stamp" role="img" aria-label="Present"><span>P</span></div>
+  <p id="result-text" class="big" role="status"></p>
+</div>
 <script type="module" src="/js/scan.js"></script>
 </body>
 </html>

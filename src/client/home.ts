@@ -7,12 +7,12 @@ async function show() {
   $('signed-in').hidden = !account;
   if (!account) return;
   $('who').textContent = account.name + (account.collegeId ? ` (${account.collegeId})` : '');
-  const link = (href: string, text: string) => el('p', {}, el('a', { href, class: 'big' }, text));
+  const link = (href: string, text: string) => el('a', { href, class: 'go' }, text);
   $('links').replaceChildren(
     ...[
       account.collegeId ? link('/me', 'My attendance') : null,
       account.isTeacher ? link('/teacher', 'Start a session') : null,
-      account.isTeacher || account.isAdmin ? link('/table', 'Attendance tables') : null,
+      account.isTeacher || account.isAdmin ? link('/table', 'Tables') : null,
       account.isAdmin ? link('/admin', 'Setup') : null,
     ].filter((n) => n !== null),
   );

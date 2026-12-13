@@ -21,3 +21,4 @@ dist/
 .wrangler/
 .dev.vars
 public/js/
+public/fonts/

@@ -26,11 +26,11 @@ async function reset(body: { collegeId?: string; accountId?: number }, who: stri
 function subjectCard(subject: Subject, teachers: Staff[]) {
   const boxes = teachers.map((t) => {
     const box = el('input', { type: 'checkbox', value: String(t.id), checked: subject.teacherIds.includes(t.id) });
-    return el('label', {}, box, ` ${t.name}  `);
+    return el('label', { class: 'check' }, box, t.name);
   });
   const name = el('input', { value: subject.name });
   const start = el('input', { type: 'date', value: subject.termStart });
-  const card = el('div', { class: 'card' }, name, start, el('p', {}, ...(boxes.length ? boxes : ['Invite teachers first.'])));
+  const card = el('div', { class: 'card' }, el('label', {}, 'Subject name', name), el('label', {}, 'First day of term', start), ...(boxes.length ? boxes : [el('p', { class: 'muted' }, 'Invite teachers first.')]));
   card.append(
     el('button', { click: () => guard(async () => {
       await api('PUT', `/api/admin/subjects/${subject.id}`, { name: name.value, termStart: start.value });
@@ -56,8 +56,8 @@ async function load() {
   $('subjects').replaceChildren(...(data.subjects as Subject[]).map((s) => subjectCard(s, teachers)));
   $('staff').replaceChildren(
     ...staff.map((s) =>
-      el('p', {},
-        `${s.name} (${[s.isAdmin ? 'admin' : '', s.isTeacher ? 'teacher' : ''].filter(Boolean).join(', ')}) `,
+      el('div', {},
+        el('span', { class: 'grow' }, `${s.name} (${[s.isAdmin ? 'admin' : '', s.isTeacher ? 'teacher' : ''].filter(Boolean).join(', ')})`),
         el('button', { class: 'small', click: () => guard(() => reset({ accountId: s.id }, s.name)) }, 'Reset sign-in'),
         s.isAdmin && !s.collegeId
           ? el('button', { class: 'small', click: () => guard(async () => { await api('PUT', `/api/admin/accounts/${s.id}/teacher`, { isTeacher: !s.isTeacher }); await load(); }) }, s.isTeacher ? 'Stop teaching' : 'I also teach')
@@ -73,7 +73,7 @@ async function load() {
   $<HTMLInputElement>('radius').value = String(radiusM);
   $('location-missing').hidden = lat !== null && lon !== null;
   const { changes } = await api('GET', '/api/changes');
-  $('changes').replaceChildren(...changes.map((ch: any) => el('p', { class: 'muted' }, `${new Date(ch.at).toLocaleString()} · ${ch.by} · ${ch.action}: ${ch.detail}`)));
+  $('changes').replaceChildren(...changes.map((ch: any) => el('div', {}, el('span', { class: 'muted' }, `${new Date(ch.at).toLocaleString()}, ${ch.by}`), el('span', {}, `${ch.action}: ${ch.detail}`))));
 }
 
 $('file').addEventListener('change', () =>
@@ -91,7 +91,7 @@ $('preview').onclick = () =>
       ...result.problems.map((p: any) => el('p', { class: 'warn' }, `Line ${p.line}: ${p.reason}`)),
       el('div', { class: 'scroll' }, el('table', {},
         el('tr', {}, el('th', {}, 'ID'), el('th', {}, 'Name'), el('th', {}, 'Section')),
-        ...result.students.map((s: any) => el('tr', {}, el('td', {}, s.collegeId), el('td', { class: 'name', dir: 'auto' }, s.name), el('td', {}, String(s.section ?? '')))),
+        ...result.students.map((s: any) => el('tr', {}, el('td', {}, s.collegeId), el('td', { class: 'name' }, el('bdi', {}, s.name)), el('td', {}, String(s.section ?? '')))),
       )),
     );
     $('commit').hidden = result.students.length === 0;

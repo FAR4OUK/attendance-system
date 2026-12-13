@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Setup</title><link rel="stylesheet" href="/style.css"></head>
-<body>
-<p><a href="/">← Home</a></p>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Setup</title><link rel="stylesheet" href="/style.css"><script src="/js/theme.js"></script></head>
+<body class="medium">
+<header class="bar"><a href="/">Home</a></header>
 <h1>Setup</h1>
 <p id="message" role="alert"></p>
 
@@ -29,11 +29,11 @@
 <h2>3. Teachers</h2>
 <form id="invite-form">
   <label>Teacher name <input id="teacher-name" required></label>
-  <label><input id="teacher-admin" type="checkbox"> Also an admin</label>
+  <label class="check"><input id="teacher-admin" type="checkbox"> Also an admin</label>
   <button class="primary">Create invite link</button>
 </form>
 <div id="invite-link"></div>
-<div id="staff"></div>
+<div id="staff" class="rows"></div>
 
 <h2>4. Subjects</h2>
 <form id="subject-form">
@@ -49,7 +49,7 @@
   <button>Reset</button>
 </form>
 
-<details><summary>Change log</summary><div id="changes"></div></details>
+<details><summary>Change log</summary><div id="changes" class="rows"></div></details>
 <script type="module" src="/js/admin.js"></script>
 </body>
 </html>

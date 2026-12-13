@@ -61,6 +61,14 @@ Only the distance and accuracy are saved, never the coordinates.
 - Every teacher can view every subject. Only its own teachers can change it.
 - Every change by a teacher or admin is written to a change log.
 
+## How it looks
+The idea is a paper attendance register turned into a phone tool: ruled lines, ballpoint-blue ink, and a stamp for every attendance. Each state of a week has its own shape and letter (double ring P, square A, diamond E, dotted circle), so nothing depends on colour.
+
+- **Light and dark:** the site follows the phone's setting. A switch on every page (Device, Light, Dark) overrides it and is remembered in that browser.
+- **Design canvas:** <https://claude.ai/artifact/Y4YESUzmgc3SfHjhWppHPJ> (private to its owner until shared).
+- **Fonts:** IBM Plex Sans Arabic and IBM Plex Mono, served by the site itself (copied into `public/fonts/` by the build).
+- **Colours:** the tokens at the top of `public/style.css`. The dark set appears twice (the switch and the device setting): keep them the same.
+
 ## Technology
 - **One Cloudflare Worker** serves the pages and the API (`src/`), using the Hono library.
 - **Cloudflare D1** (a SQLite database) holds the data. Tables are in `migrations/0001_init.sql`.
