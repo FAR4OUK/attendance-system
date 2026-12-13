@@ -4,6 +4,6 @@
   "compatibility_date": "2026-09-01",
   "assets": { "directory": "./public" },
   // Set ORIGIN to the real workers.dev address before anyone signs up. It must never change after that.
-  "vars": { "ORIGIN": "http://localhost:8787" },
-  "d1_databases": [{ "binding": "DB", "database_name": "attendance", "migrations_dir": "migrations" }]
+  "vars": { "ORIGIN": "https://attendance.practical-asu.workers.dev" },
+  "d1_databases": [{ "binding": "DB", "database_name": "attendance", "database_id": "0ae45ba2-751e-4f9b-8189-e1c512b642eb", "migrations_dir": "migrations" }]
 }
