@@ -3,9 +3,9 @@
 Open your website, sign in and tap **Setup**. Do these once, in order.
 
 1. **Lab location and time.** Stand at the lab building and tap **Use where I am now**. Keep the radius at 250 metres unless the lab test says otherwise. Save.
-2. **Class list.** Turn the PDF into text: a `.md` or `.csv` file, or copy and paste the rows. Each student needs an **ID** and a **name**. Tap **Preview** and read it carefully: check the number of students, a few Arabic names, and every line reported as a problem. Then **Save these students**. Saving again later adds and updates, and never deletes.
-3. **Teachers.** Type a name and tap **Create invite link**. Send the link only to that person. It works once, for 7 days, and they open it on their own phone. Tick **Also an admin** for a second admin.
-4. **Subjects.** Add each subject with the first day of term, tick its teachers and tap **Save**.
+2. **Subjects.** Add each subject with the first day of term.
+3. **Subject rosters.** Select a subject and upload its PDF with selectable ID and name columns. The browser reads the file locally. You can also paste the rows or upload a CSV. Choose **Preview roster**, then compare the count and names with the PDF and correct any flagged rows. Choose **Save these students** to add or update enrollment for that subject. For a PDF made from scanned images, use a selectable-text export or paste the ID and name columns. If the export has no section column, set each student's section in the subject register when required for absence tracking.
+4. **Teachers.** Type a name and choose **Create invite link**. Send the one-use link only to that teacher. Tick **Also an admin** for a backup administrator. Assign teachers to each subject and choose **Save**.
 
 ## Later
 - **A student cannot sign in, or someone took their ID:** check their college card, then **Reset a student sign-in**. Their attendance is kept.

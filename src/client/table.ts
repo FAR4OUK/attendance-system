@@ -135,7 +135,7 @@ function sessionsOf(i: number) {
 
 async function history(collegeId: string) {
   const request = subjectRequest;
-  const h = await api('GET', `/api/students/${collegeId}/history`).catch((error: unknown) => {
+  const h = await api('GET', `/api/students/${collegeId}/history?subjectId=${subjectId}`).catch((error: unknown) => {
     if (request === subjectRequest) throw error;
   });
   if (request !== subjectRequest) return;
@@ -152,7 +152,7 @@ async function history(collegeId: string) {
       ? action(row?.exempt ? 'Remove exemption' : 'Exempt from suspension', () => api(row?.exempt ? 'DELETE' : 'PUT', exempt, { collegeId }))
       : null,
     el('label', {}, 'Section', section),
-    action('Save section', () => api('PUT', `/api/students/${collegeId}/section`, { section: Number(section.value) })),
+    action('Save section', () => api('PUT', `/api/students/${collegeId}/section`, { subjectId, section: Number(section.value) })),
     h.student.signedUp
       ? action('Reset sign-in (check their college card first)', async () => {
           if (confirm(`Reset the sign-in of ${h.student.name}? Attendance is kept.`)) await api('POST', '/api/admin/reset', { collegeId });

@@ -1,12 +1,14 @@
 import { Hono } from 'hono';
 import { fail, requireAccount, type Ctx } from '../auth';
-import { overview, saveStudents, setSubjectTeachers, signInRemovals } from '../db/admin';
+import { overview, setSubjectTeachers, signInRemovals } from '../db/admin';
+import { saveEnrollments } from '../db/enrollment';
 import { getSettings, saveSettings, type Settings } from '../db/settings';
 import { logChange, recentChanges } from '../db/log';
 import { putToken } from '../db/tokens';
 import type { App } from '../env';
 import { parseClassList } from '../shared/classList';
 import { normaliseId } from '../shared/ids';
+import { requireTeacherOf } from './sessions';
 
 const INVITE_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -30,12 +32,20 @@ async function inviteLink(c: Ctx, data: { name: string; isAdmin: boolean; accoun
 
 admin.get('/overview', async (c) => c.json({ ...(await overview(c.env.DB)), settings: await getSettings(c.env.DB) }));
 
-admin.post('/class-list/preview', async (c) => c.json(parseClassList((await c.req.json<{ text?: string }>()).text ?? '')));
+async function classList(c: Ctx) {
+  const { subjectId, text } = await c.req.json<{ subjectId?: number; text?: string }>();
+  if (!subjectId || !Number.isSafeInteger(subjectId) || subjectId < 1) throw fail(400, 'Choose a subject');
+  const subject = await c.env.DB.prepare('SELECT name FROM subjects WHERE id = ?').bind(subjectId).first<{ name: string }>();
+  if (!subject) throw fail(404, 'No such subject');
+  return { subjectId, subject, list: parseClassList(typeof text === 'string' ? text : '') };
+}
+
+admin.post('/class-list/preview', async (c) => c.json((await classList(c)).list));
 
 admin.post('/class-list/commit', async (c) => {
-  const list = parseClassList((await c.req.json<{ text?: string }>()).text ?? '');
-  await saveStudents(c.env.DB, list.students);
-  await log(c, 'class list', `saved ${list.students.length} students`);
+  const { subjectId, subject, list } = await classList(c);
+  await saveEnrollments(c.env.DB, subjectId, list.students);
+  await log(c, 'class list', `${subject.name}, saved ${list.students.length} students`);
   return c.json({ saved: list.students.length, problems: list.problems });
 });
 
@@ -147,15 +157,16 @@ admin.post('/reset', async (c) => {
 });
 
 staff.put('/students/:collegeId/section', async (c) => {
-  await requireAccount(c, 'staff');
+  const me = await requireAccount(c, 'staff');
   const collegeId = normaliseId(c.req.param('collegeId'));
-  const { section } = await c.req.json<{ section?: number }>();
+  const { subjectId, section } = await c.req.json<{ subjectId?: number; section?: number }>();
+  if (!subjectId || !Number.isSafeInteger(subjectId) || subjectId < 1) throw fail(400, 'Choose a subject');
   if (!collegeId || !(Number.isInteger(section) && section! > 0 && section! <= 99)) throw fail(400, 'Enter a section number');
-  await c.env.DB.batch([
-    c.env.DB.prepare('UPDATE students SET section = ? WHERE college_id = ?').bind(section, collegeId),
-    c.env.DB.prepare('UPDATE accounts SET section = ? WHERE college_id = ?').bind(section, collegeId),
-  ]);
-  await log(c, 'section', `${collegeId} is in section ${section}`);
+  if (!me.isAdmin) await requireTeacherOf(c, subjectId);
+  const updated = await c.env.DB.prepare('UPDATE subject_enrollments SET section = ? WHERE subject_id = ? AND college_id = ?')
+    .bind(section, subjectId, collegeId).run();
+  if (!updated.meta.changes) throw fail(404, 'This student is not enrolled in this subject');
+  await logChange(c.env.DB, me.id, 'section', `${collegeId} is in section ${section} for subject ${subjectId}`);
   return c.json({ ok: true });
 });
 

@@ -26,9 +26,10 @@ export const presentIn = async (db: D1Database, sessionId: number) =>
   (
     await db
       .prepare(
-        `SELECT a.college_id AS collegeId, COALESCE(s.name, u.name, a.college_id) AS name,
-                COALESCE(s.section, u.section) AS section, a.source, a.flags
-         FROM attendance a
+        `SELECT a.college_id AS collegeId, COALESCE(e.name, s.name, u.name, a.college_id) AS name,
+                e.section, a.source, a.flags
+         FROM attendance a JOIN sessions j ON j.id = a.session_id
+         LEFT JOIN subject_enrollments e ON e.subject_id = j.subject_id AND e.college_id = a.college_id
          LEFT JOIN students s ON s.college_id = a.college_id
          LEFT JOIN accounts u ON u.college_id = a.college_id
          WHERE a.session_id = ? ORDER BY a.at, a.id`,

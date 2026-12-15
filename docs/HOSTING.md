@@ -25,7 +25,7 @@ After checking the account, database, secret names and dry run, run `npm run dep
 
 ## Enroll the first administrator
 
-If the database has no administrator, open `/setup` on your own passkey-capable device. Enter the setup token and your name. Enter your college ID if you also attend as a student. Confirm the passkey prompt, then open `/admin` to verify access. Follow the [admin guide](guide-admin.md) and enroll a backup administrator.
+If the database has no administrator, open `/setup` on your own passkey-capable device. Enter the setup token and your name. Enter your college ID if you also attend as a student. Confirm the passkey prompt, then open `/admin` to verify access. Follow the [admin guide](guide-admin.md), add a backup administrator, and import each subject's roster separately.
 
 Before rollout, test camera permissions, passkey verification, projector pairing and precise location on actual phones inside the labs and from outside the allowed area. Use a test session and remove it afterward.
 

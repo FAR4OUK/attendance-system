@@ -88,11 +88,11 @@ describe('subject table', () => {
     expect((await s.teacher.client.post(`/api/sessions/${now}/manual`, { collegeId: '99999' })).status).toBe(404);
   });
 
-  it('links an unknown ID to the listed student, account and all', async () => {
+  it('links attendance to the listed student without changing the sign-in', async () => {
     const p = await register({ collegeId: '778', section: 1, name: 'Mona typo' });
     await present(await past(2, 1), '778');
     expect((await s.teacher.client.post(`/api/table/${s.subjectId}/link`, { fromId: '778', toId: '2' })).status).toBe(200);
-    expect((await p.client.get('/api/auth/me')).data.account).toMatchObject({ collegeId: '2', name: 'Mona' });
+    expect((await p.client.get('/api/auth/me')).data.account).toMatchObject({ collegeId: '778', name: 'Mona typo' });
     expect((await table()).others.map((x: any) => x.collegeId)).toEqual(['777']);
     expect((await row('2')).cells.filter((c: any) => c.value === 'present')).toHaveLength(2);
   });
@@ -116,11 +116,11 @@ describe('subject table', () => {
     }
   });
 
-  it('exports the table and shows one history across subjects', async () => {
+  it('exports the table and shows history for the selected subject', async () => {
     const file = await s.teacher.client.get(`/api/table/${s.subjectId}/export`);
     expect(file.text).toContain('Ali');
     expect(file.text).toContain('present');
-    const history = (await s.teacher.client.get('/api/students/1/history')).data;
+    const history = (await s.teacher.client.get(`/api/students/1/history?subjectId=${s.subjectId}`)).data;
     expect(history.student.name).toBe('Ali');
     expect(history.records.some((r: any) => r.subject === 'Math' && r.teacher === 'Dr Mona')).toBe(true);
   });

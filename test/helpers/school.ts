@@ -1,4 +1,4 @@
-import { saveStudents } from '../../src/db/admin';
+import { saveEnrollments } from '../../src/db/enrollment';
 import type { ListedStudent } from '../../src/shared/classList';
 import { testEnv } from './client';
 import { firstAdmin, register, type Person } from './people';
@@ -14,10 +14,10 @@ export async function teacherFor(admin: Person, name: string): Promise<{ person:
 
 /** An admin, one subject, its teacher and a class list. */
 export async function school(students: ListedStudent[] = []) {
-  await saveStudents(testEnv.DB, students);
   const admin = await firstAdmin();
   const teacher = await teacherFor(admin, 'Dr Mona');
   const subjectId: number = (await admin.client.post('/api/admin/subjects', { name: 'Math', termStart: '2020-01-04' })).data.id;
+  await saveEnrollments(testEnv.DB, subjectId, students);
   await admin.client.put(`/api/admin/subjects/${subjectId}/teachers`, { teacherIds: [teacher.id] });
   const open = async (section: number): Promise<number> => (await teacher.person.client.post('/api/sessions', { subjectId, section })).data.id;
   return { admin, teacher: teacher.person, teacherId: teacher.id, subjectId, open };

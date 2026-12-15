@@ -1,9 +1,15 @@
 import { build } from 'esbuild';
-import { copyFileSync, readdirSync, mkdirSync } from 'node:fs';
+import { copyFileSync, cpSync, readdirSync, mkdirSync } from 'node:fs';
 
 mkdirSync('public/js', { recursive: true });
 const entryPoints = readdirSync('src/client').filter((f) => f.endsWith('.ts')).map((f) => `src/client/${f}`);
 await build({ entryPoints, outdir: 'public/js', bundle: true, format: 'esm', target: 'es2022', minify: true });
+
+// Read roster PDFs entirely in the administrator's browser.
+const pdfjs = 'node_modules/pdfjs-dist';
+copyFileSync(`${pdfjs}/build/pdf.worker.min.mjs`, 'public/js/pdf.worker.min.mjs');
+cpSync(`${pdfjs}/cmaps`, 'public/js/pdf-cmaps', { recursive: true });
+cpSync(`${pdfjs}/standard_fonts`, 'public/js/pdf-fonts', { recursive: true });
 
 // The fonts are served by the site itself: the security policy allows nothing from elsewhere.
 mkdirSync('public/fonts', { recursive: true });

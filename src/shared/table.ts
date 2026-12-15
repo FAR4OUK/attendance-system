@@ -92,9 +92,10 @@ export function buildTable(data: TableData) {
 
   const listedIds = new Set(listed.map((p) => p.college_id));
   const byName = (a: TableRow, b: TableRow) => a.name.localeCompare(b.name);
-  const students = listed.map((p) => rowFor({ ...p, section: p.section ?? accounts.get(p.college_id)?.section ?? null })).sort(byName);
-  // IDs that scanned but are not on the class list. They have no absences or notices.
-  const others = [...entries.keys()]
+  const students = listed.map(rowFor).sort(byName);
+  // Historical records for IDs outside the roster carry no absences or notices.
+  const historical = new Set([...entries.keys(), ...data.overrides.map((r) => r.college_id), ...exempt.keys()]);
+  const others = [...historical]
     .filter((id) => !listedIds.has(id))
     .map((id) => rowFor(accounts.get(id) ?? { college_id: id, name: id, section: null }))
     .map((r) => ({ ...r, absences: 0, notice: 'none' as Notice, cells: r.cells.map((c) => (c.value === 'absent' ? { ...c, value: 'blank' as Cell } : c)) }));

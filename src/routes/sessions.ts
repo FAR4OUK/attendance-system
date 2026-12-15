@@ -164,8 +164,10 @@ screens.get('/state', async (c) => {
 sessions.get('/:id/missing', async (c) => {
   const { session } = await ownSession(c);
   const rows = await c.env.DB.prepare(
-    'SELECT college_id AS collegeId, name, section FROM students WHERE college_id NOT IN (SELECT college_id FROM attendance WHERE session_id = ?) ORDER BY section = ? DESC, name',
-  ).bind(session.id, session.section).all();
+    `SELECT college_id AS collegeId, name, section FROM subject_enrollments
+     WHERE subject_id = ? AND college_id NOT IN (SELECT college_id FROM attendance WHERE session_id = ?)
+     ORDER BY section = ? DESC, name`,
+  ).bind(session.subject_id, session.id, session.section).all();
   return c.json({ students: rows.results });
 });
 
@@ -174,13 +176,15 @@ sessions.post('/:id/manual', async (c) => {
   const { session, meId } = await ownSession(c);
   if (!(await isThisWeek(c, session.started_at))) throw fail(409, 'Students can only be added during the week of the session');
   const collegeId = normaliseId((await c.req.json<{ collegeId?: string }>()).collegeId ?? '');
-  const known = collegeId
-    ? await c.env.DB.prepare('SELECT 1 FROM students WHERE college_id = ?1 UNION SELECT 1 FROM accounts WHERE college_id = ?1').bind(collegeId).first()
-    : null;
-  if (!known) throw fail(404, 'No student with that ID');
-  await c.env.DB.prepare("INSERT OR IGNORE INTO attendance (session_id, college_id, source, at) VALUES (?, ?, 'teacher', ?)")
-    .bind(session.id, collegeId, Date.now())
-    .run();
+  const enrolled = await c.env.DB.prepare(
+    'SELECT 1 FROM subject_enrollments WHERE subject_id = ? AND college_id = ?',
+  ).bind(session.subject_id, collegeId).first();
+  if (!enrolled) throw fail(404, 'This student is not enrolled in this subject');
+  await c.env.DB.prepare(
+    `INSERT OR IGNORE INTO attendance (session_id, college_id, source, at)
+     SELECT s.id, e.college_id, 'teacher', ? FROM sessions s
+     JOIN subject_enrollments e ON e.subject_id = s.subject_id WHERE s.id = ? AND e.college_id = ?`,
+  ).bind(Date.now(), session.id, collegeId).run();
   await logChange(c.env.DB, meId, 'added by hand', `${collegeId} to ${session.subject}, section ${session.section}`);
   return c.json({ ok: true });
 });

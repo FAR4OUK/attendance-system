@@ -22,10 +22,11 @@ export async function recordScan(db: D1Database, scan: NewScan): Promise<'record
         .prepare(
           `WITH clock(at) AS (SELECT CAST(ROUND(unixepoch('subsec') * 1000) AS INTEGER))
            INSERT INTO attendance (session_id, college_id, source, at, distance_m, accuracy_m, ip_hash, ua_family, flags)
-           SELECT id, ?, 'scan', at, ?, ?, ?, ?, ? FROM sessions CROSS JOIN clock
-           WHERE id = ? AND ended_at IS NULL AND at - started_at < ?`,
+           SELECT s.id, ?, 'scan', at, ?, ?, ?, ?, ? FROM sessions s CROSS JOIN clock
+           WHERE s.id = ? AND ended_at IS NULL AND at - started_at < ?
+             AND EXISTS (SELECT 1 FROM subject_enrollments e WHERE e.subject_id = s.subject_id AND e.college_id = ?)`,
         )
-        .bind(scan.collegeId, scan.distanceM, scan.accuracyM, scan.ipHash, scan.uaFamily, scan.flags.join(' '), scan.sessionId, OPEN_FOR_MS),
+        .bind(scan.collegeId, scan.distanceM, scan.accuracyM, scan.ipHash, scan.uaFamily, scan.flags.join(' '), scan.sessionId, OPEN_FOR_MS, scan.collegeId),
       db.prepare('INSERT INTO session_devices (session_id, device_id) SELECT ?, ? WHERE changes() = 1').bind(scan.sessionId, scan.deviceId),
     ]);
     return attendance!.meta.changes === 1 ? 'recorded' : 'closed';
