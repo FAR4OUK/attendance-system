@@ -1,10 +1,11 @@
 <!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Attendance</title><link rel="stylesheet" href="/style.css"><script src="/js/theme.js"></script></head>
-<body>
-<header class="bar"></header>
-<h1>Attendance</h1>
-<div id="signed-out" hidden>
+<body class="home">
+<header class="bar home-bar"><a href="/" class="home-brand"><span aria-hidden="true">✓</span> Attendance</a></header>
+<main>
+<section id="signed-out" class="home-sign-in" hidden>
+  <h1>Sign in to Attendance</h1>
   <button id="passkey" class="primary">Sign in with fingerprint, face or screen lock</button>
   <p><a href="/signup">New here? Create your account</a></p>
   <nav class="rows" aria-label="Attendance tools">
@@ -19,13 +20,26 @@
       <button>Sign in</button>
     </form>
   </details>
-</div>
+</section>
 <div id="signed-in" hidden>
-  <p>Signed in as <strong id="who"></strong></p>
-  <nav id="links" class="rows" aria-label="Pages"></nav>
-  <button id="sign-out">Sign out</button>
+  <div class="home-heading">
+    <div><h1>Attendance dashboard</h1><p><bdi id="who"></bdi><span id="account-id"></span></p></div>
+    <button id="sign-out">Sign out</button>
+  </div>
+  <div id="student-home" class="home-grid" hidden>
+    <a class="home-feature" href="/scan">
+      <span class="home-icon" aria-hidden="true">⌗</span>
+      <div><strong>Check in to your lab</strong><p>Scan the QR code on the lab screen.</p><span class="home-action">Open scanner <span aria-hidden="true">↗</span></span></div>
+    </a>
+    <a class="home-card" href="/me"><strong>My attendance <span aria-hidden="true">↗</span></strong><p>View check-ins and absences by subject.</p></a>
+  </div>
+  <section id="staff-home" hidden>
+    <h2>Staff tools</h2>
+    <nav id="links" class="home-tools" aria-label="Staff tools"></nav>
+  </section>
 </div>
 <p id="message" role="alert"></p>
+</main>
 <script type="module" src="/js/home.js"></script>
 </body>
 </html>
