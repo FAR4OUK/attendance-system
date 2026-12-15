@@ -10,9 +10,11 @@ async function show() {
   const link = (href: string, text: string) => el('a', { href, class: 'go' }, text);
   $('links').replaceChildren(
     ...[
+      account.collegeId ? link('/scan', 'Scan a lab QR code') : null,
       account.collegeId ? link('/me', 'My attendance') : null,
       account.isTeacher ? link('/teacher', 'Start a session') : null,
-      account.isTeacher || account.isAdmin ? link('/table', 'Tables') : null,
+      account.isTeacher ? link('/screen', 'Open the lab projector') : null,
+      account.isTeacher || account.isAdmin ? link('/table', 'Attendance register') : null,
       account.isAdmin ? link('/admin', 'Setup') : null,
     ].filter((n) => n !== null),
   );

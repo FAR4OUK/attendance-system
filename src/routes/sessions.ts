@@ -154,7 +154,11 @@ screens.get('/state', async (c) => {
   const session = await findSession(c.env.DB, (JSON.parse(row.data) as { sessionId: number }).sessionId);
   const closedAt = session && (session.ended_at ?? session.started_at + OPEN_FOR_MS);
   if (!session || Date.now() - closedAt! > CLOSED_SHOWN_MS) return c.json({ waiting: true });
-  return c.json(await live(c, session));
+  const { people, nameCheck, ...state } = await live(c, session);
+  const nameOnly = ({ name, collegeId }: { name: string; collegeId: string }) => ({
+    name: name === collegeId ? 'Unknown student' : name,
+  });
+  return c.json({ ...state, people: people.map(nameOnly), nameCheck: nameCheck?.map(nameOnly) ?? null });
 });
 
 sessions.get('/:id/missing', async (c) => {

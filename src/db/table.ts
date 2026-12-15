@@ -42,21 +42,20 @@ export const allSubjects = async (db: D1Database) =>
   (await db.prepare('SELECT id, name, term_start AS termStart FROM subjects ORDER BY term_start DESC, name').all<{ id: number; name: string; termStart: string }>()).results;
 
 export async function linkStudent(db: D1Database, fromId: string, toId: string, toName: string) {
-  const [from, to] = await Promise.all(
-    [fromId, toId].map((id) => db.prepare('SELECT id FROM accounts WHERE college_id = ?').bind(id).first<{ id: number }>()),
-  );
-  const statements = [
-    db.prepare('UPDATE OR IGNORE attendance SET college_id = ? WHERE college_id = ?').bind(toId, fromId),
-    db.prepare('DELETE FROM attendance WHERE college_id = ?').bind(fromId),
-  ];
-  if (from && to) {
-    statements.push(
-      db.prepare('DELETE FROM passkeys WHERE account_id = ?').bind(from.id),
-      db.prepare('DELETE FROM auth_tokens WHERE account_id = ?').bind(from.id),
-      db.prepare('DELETE FROM accounts WHERE id = ?').bind(from.id),
-    );
-  } else if (from) {
-    statements.push(db.prepare('UPDATE accounts SET college_id = ?, name = ? WHERE id = ?').bind(toId, toName, from.id));
-  }
-  await db.batch(statements);
+  const staff = 'SELECT 1 FROM accounts WHERE college_id IN (?1, ?2) AND (is_admin = 1 OR is_teacher = 1)';
+  const allowed = `NOT EXISTS (${staff})`;
+  const target = 'SELECT 1 FROM accounts WHERE college_id = ?2';
+  const source = 'SELECT id FROM accounts WHERE college_id = ?1';
+  const prepare = (sql: string) => db.prepare(sql).bind(fromId, toId);
+  const [blocked] = await db.batch([
+    prepare(staff),
+    prepare(`UPDATE OR IGNORE attendance SET college_id = ?2 WHERE college_id = ?1 AND ${allowed}`),
+    prepare(`DELETE FROM attendance WHERE college_id = ?1 AND ${allowed}`),
+    prepare(`DELETE FROM passkeys WHERE account_id = (${source}) AND EXISTS (${target}) AND ${allowed}`),
+    prepare(`DELETE FROM auth_tokens WHERE account_id = (${source}) AND EXISTS (${target}) AND ${allowed}`),
+    prepare(`DELETE FROM accounts WHERE college_id = ?1 AND EXISTS (${target}) AND ${allowed}`),
+    db.prepare(`UPDATE accounts SET college_id = ?2, name = ?3 WHERE college_id = ?1 AND NOT EXISTS (${target}) AND ${allowed}`)
+      .bind(fromId, toId, toName),
+  ]);
+  return blocked!.results.length === 0;
 }

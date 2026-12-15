@@ -98,7 +98,7 @@ table.post('/:subjectId/link', async (c) => {
   const to = await listedStudent(c.env.DB, toId);
   if (!to) throw fail(404, 'That ID is not on the class list');
   if (await listedStudent(c.env.DB, fromId)) throw fail(409, 'Only an ID that is not on the list can be linked');
-  await linkStudent(c.env.DB, fromId, toId, to.name);
+  if (!(await linkStudent(c.env.DB, fromId, toId, to.name))) throw fail(409, 'A teacher or admin account cannot be linked to another ID');
   await logChange(c.env.DB, me.id, 'link', `${fromId} is ${toId} (${to.name})`);
   return c.json({ ok: true });
 });

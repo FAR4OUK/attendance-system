@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { buildTable } from '../../src/shared/table';
 import { Client, testEnv } from '../helpers/client';
 import { register, student } from '../helpers/people';
-import { present, school, teacherFor } from '../helpers/school';
+import { present, school, teacherFor, tokenIn } from '../helpers/school';
 
 const WEEK = 7 * 86_400_000;
 let s: Awaited<ReturnType<typeof school>>;
@@ -95,6 +95,25 @@ describe('subject table', () => {
     expect((await p.client.get('/api/auth/me')).data.account).toMatchObject({ collegeId: '2', name: 'Mona' });
     expect((await table()).others.map((x: any) => x.collegeId)).toEqual(['777']);
     expect((await row('2')).cells.filter((c: any) => c.value === 'present')).toHaveLength(2);
+  });
+
+  it('protects staff accounts on both sides of a student link', async () => {
+    const sessionId = await past(2, 1);
+    await present(sessionId, '779');
+    const invite = await s.admin.client.post('/api/admin/invites', { name: 'Student admin', isAdmin: true });
+    const admin = await register({ invite: tokenIn(invite.data.link) });
+    const adminId = (await admin.client.get('/api/auth/me')).data.account.id;
+    for (const { staffId, fromId, toId } of [
+      { staffId: '779', fromId: '779', toId: '2' },
+      { staffId: '4', fromId: '779', toId: '4' },
+    ]) {
+      await testEnv.DB.prepare('UPDATE accounts SET college_id = ? WHERE id = ?').bind(staffId, adminId).run();
+      const result = await s.teacher.client.post(`/api/table/${s.subjectId}/link`, { fromId, toId });
+      expect(result.status).toBe(409);
+      expect(result.data.error).toContain('teacher or admin');
+      expect((await admin.client.get('/api/auth/me')).data.account).toMatchObject({ collegeId: staffId, isAdmin: true });
+      expect(await testEnv.DB.prepare('SELECT college_id FROM attendance WHERE session_id = ?').bind(sessionId).first('college_id')).toBe('779');
+    }
   });
 
   it('exports the table and shows one history across subjects', async () => {

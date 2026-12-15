@@ -152,8 +152,8 @@ body.lab { max-width: none; padding: 16px 3rem 32px; }
 body.lab header.bar { opacity: .5; }
 body.lab header.bar:hover, body.lab header.bar:focus-within { opacity: 1; }
 #waiting { text-align: center; }
-#code { display: inline-block; min-width: 8ch; margin: 2rem 0; padding: 0 2rem; border: 2px solid var(--line); border-radius: 6px; font-size: clamp(3rem, 14vw, 6rem); letter-spacing: .15em; }
-#code:empty { display: none; }
+.lab #code { display: inline-block; min-width: 8ch; margin: 2rem 0; padding: 0 2rem; border: 2px solid var(--line); border-radius: 6px; font-size: clamp(3rem, 14vw, 6rem); letter-spacing: .15em; }
+.lab #code:empty { display: none; }
 #waiting button { display: block; margin: 1rem auto; width: auto; }
 .lab-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 1rem; border-bottom: 2px solid var(--line); margin-bottom: 1.5rem; }
 .lab-head h1 { font-size: 2rem; }

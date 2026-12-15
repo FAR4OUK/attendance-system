@@ -63,6 +63,7 @@ describe('sessions', () => {
   it('pairs the lab computer with a code, without signing anyone in there', async () => {
     const id = await s.open(2);
     await present(id, '105');
+    await present(id, '99999');
     const screen = new Client();
     const { code, display } = (await screen.post('/api/screens')).data;
     expect(code).toMatch(/^\d{6}$/);
@@ -70,7 +71,13 @@ describe('sessions', () => {
     expect((await lab.get('/api/screens/state')).data).toEqual({ waiting: true });
     expect((await s.teacher.client.post(`/api/sessions/${id}/screens`, { code })).status).toBe(200);
     const state = (await lab.get('/api/screens/state')).data;
-    expect(state).toMatchObject({ open: true, subject: 'Math', section: 2, count: 1 });
+    expect(state).toMatchObject({ open: true, subject: 'Math', section: 2, count: 2 });
+    expect(state.people).toEqual([{ name: 'Student 5' }, { name: 'Unknown student' }]);
+    const { names } = (await s.teacher.client.post(`/api/sessions/${id}/name-check`)).data;
+    expect(names.map((p: any) => p.collegeId).sort()).toEqual(['105', '99999']);
+    const picked = (await lab.get('/api/screens/state')).data.nameCheck;
+    expect(picked).toHaveLength(2);
+    expect(picked).toEqual(expect.arrayContaining([{ name: 'Student 5' }, { name: 'Unknown student' }]));
     expect(await readQrToken(state.qr, Date.now(), testEnv.SECRET)).toBe(id);
     expect((await s.teacher.client.post(`/api/sessions/${id}/screens`, { code })).status).toBe(404);
   });

@@ -76,16 +76,46 @@ async function load() {
   $('changes').replaceChildren(...changes.map((ch: any) => el('div', {}, el('span', { class: 'muted' }, `${new Date(ch.at).toLocaleString()}, ${ch.by}`), el('span', {}, `${ch.action}: ${ch.detail}`))));
 }
 
+let previewRevision = 0;
+let fileRevision = 0;
+let approvedList: string | null = null;
+
+function invalidatePreview() {
+  approvedList = null;
+  $('commit').hidden = true;
+  $('preview-result').replaceChildren();
+  return ++previewRevision;
+}
+
+const preview = $<HTMLButtonElement>('preview');
+$('list').addEventListener('input', () => {
+  fileRevision++;
+  preview.disabled = false;
+  invalidatePreview();
+});
 $('file').addEventListener('change', () =>
   guard(async () => {
+    const revision = ++fileRevision;
+    invalidatePreview();
     const file = $<HTMLInputElement>('file').files?.[0];
-    if (file) $<HTMLTextAreaElement>('list').value = await file.text();
+    preview.disabled = !!file;
+    if (file) {
+      try {
+        const content = await file.text();
+        if (revision === fileRevision) $<HTMLTextAreaElement>('list').value = content;
+      } finally {
+        if (revision === fileRevision) preview.disabled = false;
+      }
+    }
   }),
 );
 
-$('preview').onclick = () =>
+preview.onclick = () =>
   guard(async () => {
-    const result = await api('POST', '/api/admin/class-list/preview', { text: value('list') });
+    const revision = invalidatePreview();
+    const text = value('list');
+    const result = await api('POST', '/api/admin/class-list/preview', { text });
+    if (revision !== previewRevision || text !== value('list')) return;
     $('preview-result').replaceChildren(
       el('p', { class: 'big' }, `${result.students.length} students found, ${result.problems.length} lines with problems.`),
       ...result.problems.map((p: any) => el('p', { class: 'warn' }, `Line ${p.line}: ${p.reason}`)),
@@ -94,14 +124,28 @@ $('preview').onclick = () =>
         ...result.students.map((s: any) => el('tr', {}, el('td', {}, s.collegeId), el('td', { class: 'name' }, el('bdi', {}, s.name)), el('td', {}, String(s.section ?? '')))),
       )),
     );
-    $('commit').hidden = result.students.length === 0;
+    if (result.students.length > 0) {
+      approvedList = text;
+      $('commit').hidden = false;
+    }
   });
 
 $('commit').onclick = () =>
   guard(async () => {
-    const result = await api('POST', '/api/admin/class-list/commit', { text: value('list') });
-    say(`Saved ${result.saved} students.`);
+    const text = approvedList;
+    if (text === null || text !== value('list')) return;
+    const revision = previewRevision;
     $('commit').hidden = true;
+    approvedList = null;
+    const result = await api('POST', '/api/admin/class-list/commit', { text }).catch((error: unknown) => {
+      if (revision === previewRevision && text === value('list')) {
+        approvedList = text;
+        $('commit').hidden = false;
+      }
+      throw error;
+    });
+    if (revision === previewRevision) invalidatePreview();
+    say(`Saved ${result.saved} students.`);
     await load();
   });
 

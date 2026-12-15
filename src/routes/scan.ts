@@ -86,6 +86,7 @@ scan.post('/finish', async (c) => {
     flags: [proof.passwordKey ? 'password' : '', verdict === 'accept_flag' ? 'vague_location' : ''].filter(Boolean),
   };
   const outcome = await recordScan(c.env.DB, entry);
+  if (outcome === 'closed') throw gone('This session has ended');
   if (outcome === 'device_used') throw fail(409, 'This phone has already been used in this session');
   if (outcome === 'recorded') await flagSharedPhone(c.env.DB, entry);
   return done(outcome === 'already' ? 'You are already recorded' : `Recorded: ${session.subject}, section ${session.section}`);

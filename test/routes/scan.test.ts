@@ -1,4 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import { recordScan } from '../../src/db/scan';
+import { OPEN_FOR_MS } from '../../src/db/sessions';
 import { makeQrToken } from '../../src/shared/qrToken';
 import { Client, testEnv } from '../helpers/client';
 import { register, student, type Person } from '../helpers/people';
@@ -77,6 +79,23 @@ describe('scanning', () => {
     const late = await p.client.post('/api/scan/finish', { pass, ...HERE, proof });
     expect([late.status, late.data.error]).toEqual([410, 'This session has ended']);
     expect(await rows(id)).toHaveLength(0);
+  });
+
+  it.each(['ended', 'expired', 'deleted'])('does not write either scan row when the session has %s', async (state) => {
+    const id = await s.open(1);
+    if (state === 'ended') {
+      expect((await s.teacher.client.post(`/api/sessions/${id}/end`)).status).toBe(200);
+    } else if (state === 'expired') {
+      await testEnv.DB.prepare('UPDATE sessions SET started_at = ? WHERE id = ?').bind(Date.now() - OPEN_FOR_MS, id).run();
+    } else {
+      expect((await s.teacher.client.del(`/api/sessions/${id}`)).status).toBe(200);
+    }
+
+    expect(await recordScan(testEnv.DB, {
+      sessionId: id, collegeId: '3000', deviceId: 'device', distanceM: 0, accuracyM: 30, ipHash: null, uaFamily: '', flags: [],
+    })).toBe('closed');
+    expect(await rows(id)).toHaveLength(0);
+    expect(await testEnv.DB.prepare('SELECT 1 FROM session_devices WHERE session_id = ?').bind(id).first()).toBeNull();
   });
 
   it('refuses an old code and a pass used from another phone', async () => {
