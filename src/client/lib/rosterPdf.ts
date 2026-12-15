@@ -38,9 +38,11 @@ function readName(words: TextFragment[]): string {
     let name = '';
     for (const [value, x, width] of glyphs) {
       const letter = clean(value).normalize('NFKC');
-      if (left !== undefined && left - (x + width) > wordGap && !/^\p{M}/u.test(letter)) name += ' ';
+      // A detached glyph may sit over the preceding letter. Only advancing glyphs
+      // define the whitespace between neighboring letters.
+      if (width > 0 && left !== undefined && left - (x + width) > wordGap && !/^\p{M}/u.test(letter)) name += ' ';
       name += letter;
-      left = x;
+      if (width > 0) left = x;
     }
     return name;
   }
