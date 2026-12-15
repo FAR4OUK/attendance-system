@@ -1,7 +1,8 @@
 import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist';
 import { normaliseId } from '../../shared/ids';
 
-type TextFragment = { str: string; dir: string; transform: number[]; width: number };
+type Glyph = [text: string, x: number, width: number];
+type TextFragment = { str: string; dir: string; transform: number[]; width: number; rosterGlyphs?: Glyph[] };
 type Line = { y: number; fragments: TextFragment[] };
 type Columns = { id: TextFragment; name: TextFragment; headers: TextFragment[]; y: number };
 
@@ -27,10 +28,27 @@ function nearestColumn(fragment: TextFragment, headers: TextFragment[]) {
   );
 }
 
-function formattedRow(id: string, words: TextFragment[]): string {
+function readName(words: TextFragment[]): string {
   const direction = words.some((fragment) => fragment.dir === 'rtl') ? -1 : 1;
-  const name = words.sort((a, b) => direction * (a.transform[4]! - b.transform[4]!))
-    .map((word) => clean(word.str)).join(' ').replace(/ +(\p{M})/gu, '$1');
+  if (direction === -1 && words.every((word) => word.rosterGlyphs?.length && !/\p{Script=Latin}/u.test(word.str))) {
+    const glyphs = words.flatMap((word) => word.rosterGlyphs!).filter(([value]) => clean(value));
+    glyphs.sort((a, b) => (b[1] + b[2]) - (a[1] + a[2]));
+    const wordGap = Math.abs(words[0]!.transform[3]!) * 0.13;
+    let left: number | undefined;
+    let name = '';
+    for (const [value, x, width] of glyphs) {
+      const letter = clean(value).normalize('NFKC');
+      if (left !== undefined && left - (x + width) > wordGap && !/^\p{M}/u.test(letter)) name += ' ';
+      name += letter;
+      left = x;
+    }
+    return name;
+  }
+  return words.sort((a, b) => direction * (a.transform[4]! - b.transform[4]!)).map((word) => clean(word.str)).join(' ');
+}
+
+function formattedRow(id: string, words: TextFragment[]): string {
+  const name = readName(words);
   if (!/\p{L}/u.test(name) || name.includes('\uFFFD')) return 'Needs review: ' + id + ' ' + name;
   return id + '\t"' + name.replaceAll('"', '""') + '"';
 }
@@ -45,6 +63,12 @@ function linesFromPage(fragments: TextFragment[]): string[] {
   }
 
   const columns = findColumns(lines);
+  const idAnchors = columns ? fragments.filter((fragment) =>
+    fragment.transform[5]! < columns.y &&
+    normaliseId(clean(fragment.str)) !== null &&
+    nearestColumn(fragment, columns.headers) === columns.id,
+  ) : [];
+  const pageFragments = fragments;
   return lines.flatMap(({ fragments, y }) => {
     const text = (fragment: TextFragment) => clean(fragment.str);
     if (columns) {
@@ -53,9 +77,28 @@ function linesFromPage(fragments: TextFragment[]): string[] {
       const digits = idCell.filter((fragment) => normaliseId(text(fragment)) !== null);
       const id = normaliseId(digits.sort((a, b) => center(a) - center(b)).map(text).join(''));
       const otherHeaders = columns.headers.filter((header) => header !== columns.id);
-      const nameCell = fragments.filter((fragment) =>
+      let nameCell = fragments.filter((fragment) =>
         normaliseId(text(fragment)) === null && nearestColumn(fragment, otherHeaders) === columns.name,
       );
+      if (id && digits[0]) {
+        const rowY = digits[0].transform[5]!;
+        const rowText = pageFragments.filter((fragment) => {
+          const fragmentY = fragment.transform[5]!;
+          const distance = Math.abs(fragmentY - rowY);
+          return fragmentY < columns.y && distance <= 9 && normaliseId(text(fragment)) === null &&
+            !idAnchors.some((anchor) => Math.abs(fragmentY - anchor.transform[5]!) < distance);
+        });
+        nameCell = rowText.filter((fragment) => nearestColumn(fragment, otherHeaders) === columns.name);
+        const nameRuns = nameCell.filter((fragment) => fragment.width > 0);
+        // A detached Arabic glyph can fall just past the estimated column boundary.
+        for (const fragment of rowText) {
+          if (fragment.width !== 0 || fragment.dir !== 'rtl' || nameCell.includes(fragment)) continue;
+          const x = center(fragment);
+          if (nameRuns.some((run) => x >= run.transform[4]! - 4 && x <= run.transform[4]! + run.width + 4)) {
+            nameCell.push(fragment);
+          }
+        }
+      }
       if (id) return [formattedRow(id, nameCell)];
       // A serial number with a name but no student ID is an incomplete row.
       if (nameCell.length && fragments.some((fragment) =>
