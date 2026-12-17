@@ -1,0 +1,8 @@
+{
+  // Files whose changes trigger the install script + dev server restart.
+  // The Make preview runs the design prototype in design/, not the Worker app.
+  "installOn": [
+    "design/package.json"
+  ],
+  "restartOn": []
+}

@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# The Figma Make design prototype lives in design/; the Worker app at the repo root is untouched.
+cd "$(dirname "$0")/../../design"
+pnpm run format -- "$@"
