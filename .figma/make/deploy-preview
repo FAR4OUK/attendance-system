@@ -1,7 +1,0 @@
-#!/usr/bin/env bash
-set -euo pipefail
-# The Figma Make design prototype lives in design/; the Worker app at the repo root is untouched.
-cd "$(dirname "$0")/../../design"
-# Build in development mode to emit sourcemaps.
-pnpm run build --mode development
-figma make deploy-preview --build-dir dist

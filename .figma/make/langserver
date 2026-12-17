@@ -1,5 +1,0 @@
-#!/usr/bin/env bash
-set -euo pipefail
-# The Figma Make design prototype lives in design/; the Worker app at the repo root is untouched.
-cd "$(dirname "$0")/../../design"
-exec pnpm dlx --package=@vtsls/language-server@^0.3.0 vtsls --stdio

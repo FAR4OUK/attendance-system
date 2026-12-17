@@ -22,10 +22,3 @@ dist/
 .dev.vars
 public/js/
 public/fonts/
-
-# Figma Make design prototype (design/)
-.vite/
-*.tsbuildinfo
-/.figma/design-context/
-/.plugins/
-/.opencode-skills/
