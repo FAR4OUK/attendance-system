@@ -15,6 +15,7 @@ The teacher shows a changing QR code. Students scan it with their own phones. Ea
 | Run a session as a teacher | [docs/guide-teacher.md](docs/guide-teacher.md) |
 | Sign up and scan as a student | [docs/guide-student.md](docs/guide-student.md) |
 | See what was built, decided and left open | [docs/BUILD-LOG.md](docs/BUILD-LOG.md) |
+| See the proposed redesign (interactive design prototype) | [design/README.md](design/README.md) |
 
 ## Run it on your computer
 You need [Node.js](https://nodejs.org) 22 or newer.
