@@ -7,6 +7,7 @@ import { mark, NOTICE, when } from './lib/tables';
 import { $, api, el, guard } from './lib/ui';
 
 let subjectId = 0;
+let subjectRequest = 0;
 let data: any = null;
 
 async function subjects() {
@@ -19,24 +20,34 @@ async function subjects() {
 }
 
 async function open(id: number) {
+  const request = ++subjectRequest;
   subjectId = id;
-  const records = await api('GET', `/api/table/${id}`);
-  data = { ...buildTable(records), canEdit: records.canEdit, thisWeek: weekKey(records.now, records.timezone, records.weekStart) };
+  data = null;
+  $('tools').hidden = true;
+  $('others-view').hidden = true;
+  $('details').replaceChildren();
+  $('head').replaceChildren();
+  $('table').replaceChildren();
   for (const tab of $('tabs').children) {
     const chosen = (tab as HTMLElement).dataset.id === String(id);
     tab.classList.toggle('primary', chosen);
     tab.setAttribute('aria-pressed', String(chosen));
   }
+  const records = await api('GET', `/api/table/${id}`).catch((error: unknown) => {
+    if (request === subjectRequest) throw error;
+  });
+  if (request !== subjectRequest) return;
+  data = { ...buildTable(records), canEdit: records.canEdit, thisWeek: weekKey(records.now, records.timezone, records.weekStart) };
   $('export').setAttribute('href', `/api/table/${id}/export`);
   $('tools').hidden = false;
   $('read-only').hidden = data.canEdit;
-  $('details').replaceChildren();
   draw();
 }
 
 const reload = () => open(subjectId);
 
 function draw() {
+  if (!data) return;
   const filter = $<HTMLInputElement>('search').value;
   const onlyNotices = $<HTMLInputElement>('only-notices').checked;
   const match = (r: any) => matches(r, filter) && (!onlyNotices || r.notice !== 'none');
@@ -123,7 +134,11 @@ function sessionsOf(i: number) {
 }
 
 async function history(collegeId: string) {
-  const h = await api('GET', `/api/students/${collegeId}/history`);
+  const request = subjectRequest;
+  const h = await api('GET', `/api/students/${collegeId}/history?subjectId=${subjectId}`).catch((error: unknown) => {
+    if (request === subjectRequest) throw error;
+  });
+  if (request !== subjectRequest) return;
   const row = [...data.students, ...data.others].find((r: any) => r.collegeId === collegeId);
   const listed = data.students.some((r: any) => r.collegeId === collegeId);
   const section = el('input', { type: 'number', min: '1', max: '99', value: String(h.student.section ?? '') });
@@ -137,7 +152,7 @@ async function history(collegeId: string) {
       ? action(row?.exempt ? 'Remove exemption' : 'Exempt from suspension', () => api(row?.exempt ? 'DELETE' : 'PUT', exempt, { collegeId }))
       : null,
     el('label', {}, 'Section', section),
-    action('Save section', () => api('PUT', `/api/students/${collegeId}/section`, { section: Number(section.value) })),
+    action('Save section', () => api('PUT', `/api/students/${collegeId}/section`, { subjectId, section: Number(section.value) })),
     h.student.signedUp
       ? action('Reset sign-in (check their college card first)', async () => {
           if (confirm(`Reset the sign-in of ${h.student.name}? Attendance is kept.`)) await api('POST', '/api/admin/reset', { collegeId });

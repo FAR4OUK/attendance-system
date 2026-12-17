@@ -14,10 +14,12 @@ export async function saveStudents(db: D1Database, students: ListedStudent[]): P
 
 export async function overview(db: D1Database) {
   const [subjects, links, staff, counts] = await db.batch<any>([
-    db.prepare('SELECT id, name, term_start AS termStart FROM subjects ORDER BY term_start DESC, name'),
+    db.prepare(`SELECT id, name, term_start AS termStart,
+      (SELECT COUNT(*) FROM subject_enrollments e WHERE e.subject_id = subjects.id) AS enrolledCount
+      FROM subjects ORDER BY term_start DESC, name`),
     db.prepare('SELECT subject_id, account_id FROM subject_teachers'),
     db.prepare('SELECT id, name, is_admin AS isAdmin, is_teacher AS isTeacher, college_id AS collegeId FROM accounts WHERE is_teacher = 1 OR is_admin = 1 ORDER BY name'),
-    db.prepare("SELECT (SELECT COUNT(*) FROM students) AS listed, (SELECT COUNT(*) FROM accounts WHERE college_id IS NOT NULL) AS signedUp"),
+    db.prepare("SELECT (SELECT COUNT(DISTINCT college_id) FROM subject_enrollments) AS listed, (SELECT COUNT(*) FROM accounts WHERE college_id IS NOT NULL) AS signedUp"),
   ]);
   return {
     subjects: subjects!.results.map((s: any) => ({

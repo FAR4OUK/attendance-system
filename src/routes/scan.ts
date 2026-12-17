@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { deviceId, fail, requireAccount, verifyPresence, type Ctx, type Proof } from '../auth';
+import { enrollmentFor } from '../db/enrollment';
 import { flagSharedPhone, isRecorded, recordScan, type NewScan } from '../db/scan';
 import { findSession, isOpen } from '../db/sessions';
 import { getSettings } from '../db/settings';
@@ -68,8 +69,9 @@ scan.post('/finish', async (c) => {
   const proof = body.proof ?? {};
   if (!(await verifyPresence(c, account, proof))) throw fail(401, 'We could not confirm it is you. Please try again.');
 
-  const row = await c.env.DB.prepare('SELECT section FROM students WHERE college_id = ?').bind(account.collegeId).first<{ section: number | null }>();
-  const section = row?.section ?? account.section;
+  const enrollment = await enrollmentFor(c.env.DB, session.subject_id, account.collegeId);
+  if (!enrollment) throw fail(403, 'You are not enrolled in this subject');
+  const section = enrollment.section;
   const guest = section !== null && section !== session.section;
   const done = (message: string) => c.json({ ok: true, message, guest });
   if (await isRecorded(c.env.DB, sessionId, account.collegeId)) return done('You are already recorded');
@@ -86,6 +88,7 @@ scan.post('/finish', async (c) => {
     flags: [proof.passwordKey ? 'password' : '', verdict === 'accept_flag' ? 'vague_location' : ''].filter(Boolean),
   };
   const outcome = await recordScan(c.env.DB, entry);
+  if (outcome === 'closed') throw gone('This session has ended');
   if (outcome === 'device_used') throw fail(409, 'This phone has already been used in this session');
   if (outcome === 'recorded') await flagSharedPhone(c.env.DB, entry);
   return done(outcome === 'already' ? 'You are already recorded' : `Recorded: ${session.subject}, section ${session.section}`);

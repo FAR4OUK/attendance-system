@@ -1,5 +1,5 @@
 import { beforeAll, expect, it, vi } from 'vitest';
-import { saveStudents } from '../../src/db/admin';
+import { saveEnrollments } from '../../src/db/enrollment';
 import app from '../../src/index';
 import { testEnv } from '../helpers/client';
 import { student } from '../helpers/people';
@@ -35,12 +35,12 @@ it('keeps the student page within the limit however many subjects there are', as
 });
 
 it('keeps a student history within the limit', async () => {
-  expect(await queriesFor('/api/students/1/history', s.teacher.client.cookies)).toBeLessThan(30);
+  expect(await queriesFor(`/api/students/1/history?subjectId=${s.subjectId}`, s.teacher.client.cookies)).toBeLessThan(30);
 });
 
 // The free plan also allows only 10 ms of processing per request.
 it('works out each session\'s week once, not once for every student', async () => {
-  await saveStudents(testEnv.DB, Array.from({ length: 60 }, (_, i) => ({ collegeId: String(5000 + i), name: `S${i}`, section: 1 })));
+  await saveEnrollments(testEnv.DB, s.subjectId, Array.from({ length: 60 }, (_, i) => ({ collegeId: String(5000 + i), name: `S${i}`, section: 1 })));
   const session = await s.open(1);
   for (let i = 0; i < 60; i++) await present(session, String(5000 + i));
   const formatters = vi.spyOn(Intl, 'DateTimeFormat');

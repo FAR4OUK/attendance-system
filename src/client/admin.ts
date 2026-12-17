@@ -1,7 +1,7 @@
 import { $, api, el, guard, onSubmit, value } from './lib/ui';
 
 type Staff = { id: number; name: string; isAdmin: boolean; isTeacher: boolean; collegeId: string | null };
-type Subject = { id: number; name: string; termStart: string; teacherIds: number[] };
+type Subject = { id: number; name: string; termStart: string; teacherIds: number[]; enrolledCount: number };
 
 const say = (text: string) => {
   $('message').textContent = text;
@@ -52,7 +52,14 @@ async function load() {
   const data = await api('GET', '/api/admin/overview');
   const staff = data.staff as Staff[];
   const teachers = staff.filter((s) => s.isTeacher);
-  $('counts').textContent = `${data.counts.listed} students on the class list, ${data.counts.signedUp} signed up.`;
+  $('counts').textContent = `${data.counts.listed} rostered students across subjects, ${data.counts.signedUp} signed up.`;
+  const selectedSubject = rosterSubject.value;
+  rosterSubject.replaceChildren(
+    el('option', { value: '' }, 'Choose a subject'),
+    ...(data.subjects as Subject[]).map((s) => el('option', { value: String(s.id) }, `${s.name} · ${s.termStart} · ${s.enrolledCount} enrolled`)),
+  );
+  rosterSubject.value = [...rosterSubject.options].some((option) => option.value === selectedSubject) ? selectedSubject : '';
+  if (rosterSubject.value !== selectedSubject) resetRoster();
   $('subjects').replaceChildren(...(data.subjects as Subject[]).map((s) => subjectCard(s, teachers)));
   $('staff').replaceChildren(
     ...staff.map((s) =>
@@ -76,16 +83,63 @@ async function load() {
   $('changes').replaceChildren(...changes.map((ch: any) => el('div', {}, el('span', { class: 'muted' }, `${new Date(ch.at).toLocaleString()}, ${ch.by}`), el('span', {}, `${ch.action}: ${ch.detail}`))));
 }
 
+let previewRevision = 0;
+let fileRevision = 0;
+let approvedList: { subjectId: number; text: string } | null = null;
+
+function invalidatePreview() {
+  approvedList = null;
+  $('commit').hidden = true;
+  $('preview-result').replaceChildren();
+  return ++previewRevision;
+}
+
+const preview = $<HTMLButtonElement>('preview');
+const rosterSubject = $<HTMLSelectElement>('roster-subject');
+const rosterFile = $<HTMLInputElement>('file');
+
+function resetRoster() {
+  fileRevision++;
+  rosterFile.value = '';
+  rosterFile.disabled = !rosterSubject.value;
+  $<HTMLTextAreaElement>('list').value = '';
+  preview.disabled = !rosterSubject.value;
+  invalidatePreview();
+}
+
+rosterSubject.addEventListener('change', resetRoster);
+$('list').addEventListener('input', () => {
+  fileRevision++;
+  preview.disabled = !rosterSubject.value;
+  invalidatePreview();
+});
 $('file').addEventListener('change', () =>
   guard(async () => {
-    const file = $<HTMLInputElement>('file').files?.[0];
-    if (file) $<HTMLTextAreaElement>('list').value = await file.text();
+    const revision = ++fileRevision;
+    invalidatePreview();
+    const file = rosterFile.files?.[0];
+    preview.disabled = !!file;
+    if (file) {
+      $<HTMLTextAreaElement>('list').value = '';
+      try {
+        const content = file.name.toLowerCase().endsWith('.pdf')
+          ? await (await import('./lib/rosterPdf')).readRosterPdf(file)
+          : await file.text();
+        if (revision === fileRevision) $<HTMLTextAreaElement>('list').value = content;
+      } finally {
+        if (revision === fileRevision) preview.disabled = !rosterSubject.value;
+      }
+    }
   }),
 );
 
-$('preview').onclick = () =>
+preview.onclick = () =>
   guard(async () => {
-    const result = await api('POST', '/api/admin/class-list/preview', { text: value('list') });
+    const revision = invalidatePreview();
+    const subjectId = Number(rosterSubject.value);
+    const text = value('list');
+    const result = await api('POST', '/api/admin/class-list/preview', { subjectId, text });
+    if (revision !== previewRevision || text !== value('list')) return;
     $('preview-result').replaceChildren(
       el('p', { class: 'big' }, `${result.students.length} students found, ${result.problems.length} lines with problems.`),
       ...result.problems.map((p: any) => el('p', { class: 'warn' }, `Line ${p.line}: ${p.reason}`)),
@@ -94,14 +148,32 @@ $('preview').onclick = () =>
         ...result.students.map((s: any) => el('tr', {}, el('td', {}, s.collegeId), el('td', { class: 'name' }, el('bdi', {}, s.name)), el('td', {}, String(s.section ?? '')))),
       )),
     );
-    $('commit').hidden = result.students.length === 0;
+    if (result.students.length > 0 && result.problems.length === 0) {
+      approvedList = { subjectId, text };
+      $('commit').textContent = `Save ${result.students.length} to this subject`;
+      $('commit').hidden = false;
+    } else if (result.problems.length > 0) {
+      $('preview-result').prepend(el('p', { class: 'warn' }, 'Correct these rows in the text box and preview again before saving.'));
+    }
   });
 
 $('commit').onclick = () =>
   guard(async () => {
-    const result = await api('POST', '/api/admin/class-list/commit', { text: value('list') });
-    say(`Saved ${result.saved} students.`);
+    const approved = approvedList;
+    if (!approved || approved.text !== value('list') || approved.subjectId !== Number(rosterSubject.value)) return;
+    const subjectName = rosterSubject.selectedOptions[0]?.textContent;
+    const revision = previewRevision;
     $('commit').hidden = true;
+    approvedList = null;
+    const result = await api('POST', '/api/admin/class-list/commit', approved).catch((error: unknown) => {
+      if (revision === previewRevision) {
+        approvedList = approved;
+        $('commit').hidden = false;
+      }
+      throw error;
+    });
+    if (revision === previewRevision) invalidatePreview();
+    say(`Saved ${result.saved} students to ${subjectName}.`);
     await load();
   });
 

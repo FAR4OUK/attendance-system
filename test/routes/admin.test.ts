@@ -5,6 +5,7 @@ import { firstAdmin, register, student, type Person } from '../helpers/people';
 
 let admin: Person;
 let teacher: Person;
+let subjectId: number;
 
 const count = (sql: string, ...args: unknown[]) => testEnv.DB.prepare(sql).bind(...args).first<number>('n');
 const logged = (action: string) => count('SELECT COUNT(*) AS n FROM change_log WHERE action = ?', action);
@@ -27,6 +28,7 @@ describe('admin setup', () => {
 
   it('creates subjects and assigns only teachers to them', async () => {
     const made = await admin.client.post('/api/admin/subjects', { name: 'Math', termStart: '2026-09-26' });
+    subjectId = made.data.id;
     expect(made.status).toBe(200);
     const me = (await teacher.client.get('/api/auth/me')).data.account;
     const s = await student('900');
@@ -67,8 +69,10 @@ describe('admin setup', () => {
     expect((await admin.client.get('/api/admin/overview')).data.settings).toEqual(settings);
     expect((await admin.client.put('/api/admin/settings', { ...settings, timezone: 'Mars/Base' })).status).toBe(400);
     await student('902', 1);
-    expect((await teacher.client.put('/api/students/902/section', { section: 4 })).status).toBe(200);
-    expect(await count("SELECT section AS n FROM accounts WHERE college_id = '902'")).toBe(4);
+    expect((await admin.client.post('/api/admin/class-list/commit', { subjectId, text: '902,S,1' })).status).toBe(200);
+    expect((await teacher.client.put('/api/students/902/section', { subjectId, section: 4 })).status).toBe(200);
+    expect(await count("SELECT section AS n FROM subject_enrollments WHERE subject_id = ? AND college_id = '902'", subjectId)).toBe(4);
+    expect(await count("SELECT section AS n FROM accounts WHERE college_id = '902'")).toBe(1);
     expect(await logged('settings')).toBe(1);
     expect(await logged('section')).toBe(1);
     const changes = (await teacher.client.get('/api/changes')).data.changes;

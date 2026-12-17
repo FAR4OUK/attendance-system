@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { saveStudents } from '../../src/db/admin';
 import { Authenticator } from '../helpers/authenticator';
 import { Client, testEnv } from '../helpers/client';
-import { firstAdmin, register, student } from '../helpers/people';
+import { register, student } from '../helpers/people';
 
 beforeAll(async () => {
   await saveStudents(testEnv.DB, [{ collegeId: '501', name: 'Listed Student', section: null }]);
@@ -71,11 +71,26 @@ describe('accounts', () => {
 });
 
 describe('admin access', () => {
-  it('needs the setup code, and works only while there is no admin', async () => {
+  it('needs the setup code and accepts at most one pending setup registration', async () => {
     const wrong = await new Client().post('/api/auth/register/options', { setup: 'nope', name: 'X' });
     expect(wrong.status).toBe(403);
-    const { client } = await firstAdmin();
-    expect((await client.get('/api/auth/me')).data.account.isAdmin).toBe(true);
+    const pending = await Promise.all(['First', 'Second'].map(async (name) => {
+      const client = new Client();
+      const start = await client.post('/api/auth/register/options', { setup: 'test-setup', name });
+      expect(start.status).toBe(200);
+      const response = await new Authenticator().create(start.data.options);
+      return { client, body: { challengeToken: start.data.challengeToken, response } };
+    }));
+    const verified = await Promise.all(pending.map(async ({ client, body }) => ({
+      client, body, result: await client.post('/api/auth/register/verify', body),
+    })));
+    expect(verified.map(({ result }) => result.status).sort()).toEqual([200, 403]);
+    const winner = verified.find(({ result }) => result.status === 200)!;
+    const other = verified.find(({ result }) => result.status === 403)!;
+    expect((await winner.client.get('/api/auth/me')).data.account.isAdmin).toBe(true);
+    expect((await other.client.get('/api/auth/me')).data.account).toBeNull();
+    expect(await testEnv.DB.prepare('SELECT COUNT(*) AS count FROM accounts WHERE is_admin = 1').first('count')).toBe(1);
+    expect(await testEnv.DB.prepare('SELECT 1 FROM passkeys WHERE credential_id = ?').bind(other.body.response.id).first()).toBeNull();
     const again = await new Client().post('/api/auth/register/options', { setup: 'test-setup', name: 'Y' });
     expect(again.status).toBe(403);
   });
