@@ -6,14 +6,18 @@ async function show() {
   $('signed-out').hidden = !!account;
   $('signed-in').hidden = !account;
   if (!account) return;
-  $('who').textContent = account.name + (account.collegeId ? ` (${account.collegeId})` : '');
-  const link = (href: string, text: string) => el('a', { href, class: 'go' }, text);
+  $('who').textContent = account.name;
+  $('account-id').textContent = account.collegeId ? ` · ${account.collegeId}` : '';
+  $('student-home').hidden = !account.collegeId;
+  $('staff-home').hidden = !account.isTeacher && !account.isAdmin;
+  const link = (href: string, title: string, description: string) => el('a', { href, class: 'home-card' },
+    el('strong', {}, title, el('span', { 'aria-hidden': 'true' }, '↗')), el('p', {}, description));
   $('links').replaceChildren(
     ...[
-      account.collegeId ? link('/me', 'My attendance') : null,
-      account.isTeacher ? link('/teacher', 'Start a session') : null,
-      account.isTeacher || account.isAdmin ? link('/table', 'Tables') : null,
-      account.isAdmin ? link('/admin', 'Setup') : null,
+      account.isTeacher ? link('/teacher', 'Lab sessions', 'Start or manage a session.') : null,
+      account.isTeacher ? link('/screen', 'Lab projector', 'Display the QR code in class.') : null,
+      account.isTeacher || account.isAdmin ? link('/table', 'Attendance register', 'Review attendance by subject.') : null,
+      account.isAdmin ? link('/admin', 'Admin setup', 'Manage subjects, rosters and location.') : null,
     ].filter((n) => n !== null),
   );
 }

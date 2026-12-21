@@ -1,10 +1,10 @@
 # Attendance system
 
-A website that records attendance in practical sessions for one university year group.
+A website that records attendance in practical sessions for university subjects. Each subject has its own student roster.
 
-The teacher shows a changing QR code. Students scan it with their own phones. Each attendance is saved against the student, so it does not matter which section's session or which teacher they went to.
+The teacher shows a changing QR code. Enrolled students scan it with their own phones and can attend another section of the same subject. Administrators import each subject's roster from a PDF or text list and review the records before saving.
 
-**Status:** built and tested on a computer. **Not hosted yet, and not yet tried in a real lab or on real phones.** It costs nothing to run.
+**Status:** Cloudflare Worker and D1 configuration are in the repository. See the hosting guide for deployment verification and the real-device lab pilot.
 
 ## Start here
 | You want to | Read |
@@ -15,7 +15,6 @@ The teacher shows a changing QR code. Students scan it with their own phones. Ea
 | Run a session as a teacher | [docs/guide-teacher.md](docs/guide-teacher.md) |
 | Sign up and scan as a student | [docs/guide-student.md](docs/guide-student.md) |
 | See what was built, decided and left open | [docs/BUILD-LOG.md](docs/BUILD-LOG.md) |
-| See the proposed redesign (interactive design prototype) | [design/README.md](design/README.md) |
 
 ## Run it on your computer
 You need [Node.js](https://nodejs.org) 22 or newer.

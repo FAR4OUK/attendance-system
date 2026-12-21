@@ -60,11 +60,13 @@ async function pendingAccount(c: Ctx, body: SignUp): Promise<Pending> {
   return { collegeId, name, section: section || null, isAdmin, isTeacher: false };
 }
 
-async function create(c: Ctx, pending: Pending, make: (a: NewAccount) => Promise<number>) {
+async function create(c: Ctx, pending: Pending, make: (a: NewAccount) => Promise<number | null>) {
   if (pending.invite && !(await takeToken(c.env.DB, 'invite', pending.invite))) throw fail(403, 'This invitation was already used');
   const { invite, accountId, ...account } = pending;
   try {
-    await signIn(c, await make(account));
+    const id = await make(account);
+    if (id === null) throw fail(403, 'Setup is not available');
+    await signIn(c, id);
   } catch (error) {
     if (String(error).includes('UNIQUE')) throw fail(409, 'This ID already has an account. Ask a teacher to reset it.');
     throw error;
@@ -125,7 +127,7 @@ auth.post('/register/verify', async (c) => {
   return create(c, data.pending, async (account) => {
     // A reset teacher gets a new passkey on the same account.
     const existing = data.pending.accountId;
-    if (!existing) return createWithPasskey(c.env.DB, account, credential);
+    if (!existing) return createWithPasskey(c.env.DB, account, credential, account.isAdmin && !data.pending.invite);
     await addPasskey(c.env.DB, existing, credential);
     return existing;
   });

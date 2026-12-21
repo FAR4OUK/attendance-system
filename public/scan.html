@@ -3,10 +3,11 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Scan</title><link rel="stylesheet" href="/style.css"><script src="/js/theme.js"></script></head>
 <body>
 <header class="bar"><a href="/">Home</a></header>
-<h1>Record attendance</h1>
+<h1>Check in to your lab</h1>
 <p id="message" role="alert"></p>
 <div id="scanner" hidden>
-  <button id="open-camera" class="primary">Scan the code</button>
+  <p>Aim your camera at the QR code on the lab screen.</p>
+  <button id="open-camera" class="primary">Start camera</button>
   <div id="camera"></div>
 </div>
 <div id="sign-in" hidden>
@@ -30,6 +31,7 @@
 <div id="result" hidden>
   <div class="stamp" role="img" aria-label="Present"><span>P</span></div>
   <p id="result-text" class="big" role="status"></p>
+  <a href="/me">View my attendance</a>
 </div>
 <script type="module" src="/js/scan.js"></script>
 </body>

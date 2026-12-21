@@ -18,11 +18,13 @@
   <button class="primary">Save settings</button>
 </form>
 
-<h2>2. Class list</h2>
+<h2>2. Subject rosters</h2>
 <p id="counts" class="muted"></p>
-<label>Choose a .md or .csv file <input id="file" type="file" accept=".md,.csv,.txt"></label>
+<label>Subject <select id="roster-subject" required><option value="">Choose a subject</option></select></label>
+<p class="muted">Create the subject below first. Upload its roster PDF with student ID in the first column and name in the second.</p>
+<label>Choose a PDF or text roster <input id="file" type="file" accept=".pdf,.md,.csv,.txt" disabled></label>
 <label>or paste the list here <textarea id="list" rows="6" dir="auto"></textarea></label>
-<button id="preview">Preview</button>
+<button id="preview" disabled>Preview roster</button>
 <button id="commit" class="primary" hidden>Save these students</button>
 <div id="preview-result"></div>
 

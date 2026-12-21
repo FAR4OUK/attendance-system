@@ -40,22 +40,27 @@ export type NewAccount = {
   isTeacher: boolean;
 };
 
-const insertAccount = (db: D1Database, a: NewAccount, salt: string | null, hash: string | null) =>
+const insertAccount = (db: D1Database, a: NewAccount, salt: string | null, hash: string | null, firstAdminOnly = false) =>
   db
-    .prepare('INSERT INTO accounts (college_id, name, section, is_admin, is_teacher, password_salt, password_hash, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-    .bind(a.collegeId, a.name, a.section, a.isAdmin ? 1 : 0, a.isTeacher ? 1 : 0, salt, hash, Date.now());
+    .prepare(
+      `INSERT INTO accounts (college_id, name, section, is_admin, is_teacher, password_salt, password_hash, created_at)
+       SELECT ?, ?, ?, ?, ?, ?, ?, ? WHERE ? = 0 OR NOT EXISTS (SELECT 1 FROM accounts WHERE is_admin = 1)`,
+    )
+    .bind(a.collegeId, a.name, a.section, a.isAdmin ? 1 : 0, a.isTeacher ? 1 : 0, salt, hash, Date.now(), firstAdminOnly ? 1 : 0);
 
 export async function createWithPasskey(
   db: D1Database,
   account: NewAccount,
   key: { id: string; publicKey: Uint8Array; counter: number },
-): Promise<number> {
+  firstAdminOnly = false,
+): Promise<number | null> {
   const [created] = await db.batch([
-    insertAccount(db, account, null, null),
-    db.prepare('INSERT INTO passkeys (credential_id, account_id, public_key, counter) VALUES (?, last_insert_rowid(), ?, ?)')
+    insertAccount(db, account, null, null, firstAdminOnly),
+    // A skipped account insert leaves last_insert_rowid() pointing at an earlier row.
+    db.prepare('INSERT INTO passkeys (credential_id, account_id, public_key, counter) SELECT ?, last_insert_rowid(), ?, ? WHERE changes() = 1')
       .bind(key.id, key.publicKey, key.counter),
   ]);
-  return created!.meta.last_row_id;
+  return created!.meta.changes === 1 ? created!.meta.last_row_id : null;
 }
 
 export async function createWithPassword(db: D1Database, account: NewAccount, salt: string, hash: string): Promise<number> {

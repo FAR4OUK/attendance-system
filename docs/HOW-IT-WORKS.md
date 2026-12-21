@@ -13,7 +13,7 @@ The second requirement matters as much as the first: **nobody should get attenda
 ## The people
 - **Student:** signs up once, scans in each session, sees their own record.
 - **Teacher (demonstrator):** starts a session, shows the code, ends it. Everything else is optional.
-- **Admin:** sets up the class list, teachers, subjects and lab location. May be a student or a demonstrator.
+- **Admin:** sets up subjects, each subject's roster, teachers and the lab location. May be a student or a demonstrator.
 
 ## A session, step by step
 1. The teacher picks a subject and section on their phone and presses Start.
@@ -21,7 +21,7 @@ The second requirement matters as much as the first: **nobody should get attenda
 3. The code changes every 10 seconds and is accepted for up to 20.
 4. A student scans it. The server immediately gives that phone a 2-minute pass.
 5. The student allows location and unlocks with fingerprint, face or screen PIN.
-6. The server checks all of it and records the attendance.
+6. The server checks enrollment in the session's subject and records the attendance.
 7. The session closes when the teacher ends it, or after 30 minutes.
 
 ## The anti-cheating layers
@@ -53,12 +53,12 @@ Only the distance and accuracy are saved, never the coordinates.
 **This rule has not been tested in the real labs yet.** There is no Wi-Fi there, and phone location indoors can be poor. Test it first at `/location-test`.
 
 ## The table
-- One tab per subject, one row per student, up to 12 week columns.
+- One tab per subject, with its own enrolled students and up to 12 week columns.
 - A column is a week in which the subject had at least one session, so holidays take none.
 - Present (double ring, P): attended any session of the subject that week. Absent (square, A): the week is over and the student's section had a session. Excused (diamond, E). A dotted circle means not decided. The downloaded CSV writes present, absent and excused as words, and leaves undecided cells empty.
 - Notices by absences: 3 first notice, 4 second notice, 5 or more suspended. A teacher can mark a student exempt in one subject.
 - A teacher of the subject can mark a week present or excused, remove a scan, or add a student by hand during the week of the session.
-- IDs that are not on the class list appear under "Other students" until a teacher links them.
+- Existing attendance without a roster match is kept for reconciliation within that subject.
 - Every teacher can view every subject. Only its own teachers can change it.
 - Every change by a teacher or admin is written to a change log.
 

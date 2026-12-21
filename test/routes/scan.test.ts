@@ -1,4 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import { saveEnrollments } from '../../src/db/enrollment';
+import { recordScan } from '../../src/db/scan';
+import { OPEN_FOR_MS } from '../../src/db/sessions';
 import { makeQrToken } from '../../src/shared/qrToken';
 import { Client, testEnv } from '../helpers/client';
 import { register, student, type Person } from '../helpers/people';
@@ -14,7 +17,12 @@ beforeAll(async () => {
   await s.admin.client.put('/api/admin/settings', { timezone: 'Africa/Cairo', weekStart: 6, ...LAB, radiusM: 250 });
 });
 
-const newStudent = (section = 1, client?: Client) => register({ collegeId: String(next++), section, name: 'S' }, client);
+const enroll = (collegeId: string, section: number) => saveEnrollments(testEnv.DB, s.subjectId, [{ collegeId, section, name: 'S' }]);
+const newStudent = async (section = 1, client?: Client) => {
+  const collegeId = String(next++);
+  await enroll(collegeId, section);
+  return register({ collegeId, section: 1, name: 'S' }, client);
+};
 
 async function startScan(p: Person, sessionId: number) {
   const token = await makeQrToken(sessionId, Date.now(), testEnv.SECRET);
@@ -79,6 +87,24 @@ describe('scanning', () => {
     expect(await rows(id)).toHaveLength(0);
   });
 
+  it.each(['ended', 'expired', 'deleted'])('does not write either scan row when the session has %s', async (state) => {
+    await enroll('3000', 1);
+    const id = await s.open(1);
+    if (state === 'ended') {
+      expect((await s.teacher.client.post(`/api/sessions/${id}/end`)).status).toBe(200);
+    } else if (state === 'expired') {
+      await testEnv.DB.prepare('UPDATE sessions SET started_at = ? WHERE id = ?').bind(Date.now() - OPEN_FOR_MS, id).run();
+    } else {
+      expect((await s.teacher.client.del(`/api/sessions/${id}`)).status).toBe(200);
+    }
+
+    expect(await recordScan(testEnv.DB, {
+      sessionId: id, collegeId: '3000', deviceId: 'device', distanceM: 0, accuracyM: 30, ipHash: null, uaFamily: '', flags: [],
+    })).toBe('closed');
+    expect(await rows(id)).toHaveLength(0);
+    expect(await testEnv.DB.prepare('SELECT 1 FROM session_devices WHERE session_id = ?').bind(id).first()).toBeNull();
+  });
+
   it('refuses an old code and a pass used from another phone', async () => {
     const p = await newStudent();
     const other = await newStudent();
@@ -97,6 +123,16 @@ describe('scanning', () => {
     expect((await scan(p, await s.open(1))).data.guest).toBe(true);
   });
 
+  it('refuses students enrolled only in another subject', async () => {
+    const other = (await s.admin.client.post('/api/admin/subjects', { name: 'Physics', termStart: '2020-01-04' })).data.id;
+    await saveEnrollments(testEnv.DB, other, [{ collegeId: '7000', name: 'Other enrollee', section: 1 }]);
+    const p = await student('7000');
+    const sessionId = await s.open(1);
+    expect((await scan(p, sessionId)).status).toBe(403);
+    expect(await rows(sessionId)).toHaveLength(0);
+    expect(await testEnv.DB.prepare('SELECT 1 FROM session_devices WHERE session_id = ?').bind(sessionId).first()).toBeNull();
+  });
+
   it('flags two accounts that look like one phone, and a vague location', async () => {
     const net = { 'cf-connecting-ip': '203.0.113.9' };
     const a = await newStudent(1, new Client(net));
@@ -110,6 +146,7 @@ describe('scanning', () => {
   });
 
   it('accepts a password account and flags it', async () => {
+    await enroll('2999', 1);
     const client = new Client();
     const key = 'k'.repeat(43);
     await client.post('/api/auth/password/register', { collegeId: '2999', section: 1, name: 'Old', salt: 'abc', key });
